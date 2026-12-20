@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.6.2</title>
+<title>Video Creator 1.7</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -128,6 +128,34 @@ details.more .opts label{margin:4px 0 0}
       <li>Ogni tanto salva un <b>backup</b> qui sotto: i progetti vivono solo in questo browser.</li>
       <li>Hai sbagliato? Usa le frecce di annulla/ripeti in alto nell'editor. Tocca l'etichetta della versione per leggere le novità.</li>
     </ol>
+  </details>
+  <details class="panel" style="margin-top:18px" id="syncPanel">
+    <summary style="cursor:pointer;font-weight:700">Sincronizzazione tra dispositivi <span id="syncBadge" class="muted"></span></summary>
+    <p class="note">I progetti si allineano da soli tra PC e telefono usando un <b>tuo repository GitHub privato</b>. Prima di partire vengono <b>cifrati</b> con la tua frase segreta: su GitHub restano file illeggibili. Foto, token e frase non vanno a nessun altro. Non sincronizza i modelli di stile propri.</p>
+    <div id="syncSetup">
+      <details class="more"><summary>Come si prepara (una volta sola)</summary>
+        <ol class="note" style="padding-left:20px;line-height:1.6">
+          <li>Su <b>github.com</b> premi <b>+</b> in alto a destra, poi <b>New repository</b>. Nome: <b>video-creator-dati</b>. Scegli <b>Private</b> e spunta <b>Add a README file</b>. Premi <b>Create repository</b>.</li>
+          <li>Foto profilo in alto a destra, poi <b>Settings</b>, in fondo a sinistra <b>Developer settings</b>, poi <b>Personal access tokens</b>, <b>Fine-grained tokens</b>, <b>Generate new token</b>.</li>
+          <li>Dai un nome (es. Video Creator), scadenza <b>1 anno</b>. In <b>Repository access</b> scegli <b>Only select repositories</b> e seleziona <b>video-creator-dati</b>.</li>
+          <li>In <b>Permissions</b> apri <b>Repository permissions</b>, cerca <b>Contents</b> e metti <b>Read and write</b>. Premi <b>Generate token</b> e <b>copia il codice</b> (si vede una volta sola).</li>
+          <li>Qui sotto incolla il repository, il token e scegli una frase segreta di almeno 8 caratteri. <b>Su ogni dispositivo si usa la stessa frase. Se la perdi, i dati su GitHub non si recuperano.</b></li>
+        </ol>
+      </details>
+      <label>Repository (proprietario/nome)</label>
+      <input id="syncRepo" placeholder="iubilate-ita/video-creator-dati" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%">
+      <label>Token di accesso</label>
+      <input id="syncToken" type="password" autocomplete="off" style="width:100%">
+      <label>Frase segreta (uguale su tutti i dispositivi)</label>
+      <input id="syncPass" type="password" autocomplete="off" style="width:100%">
+      <p class="note" id="syncSetupMsg" style="color:#ff8a80"></p>
+      <div class="row"><button id="btnSyncOn" class="primary">Collega e sincronizza</button></div>
+    </div>
+    <div id="syncOn" hidden>
+      <p class="note">Collegato a <b id="syncRepoShow"></b>. Si aggiorna da sola quando apri l'app, ogni pochi minuti e dopo le modifiche.</p>
+      <p class="note" id="syncStatus"></p>
+      <div class="row"><button id="btnSyncNow">Sincronizza ora</button><button id="btnSyncOff" class="danger">Scollega</button></div>
+    </div>
   </details>
   <div class="panel" style="margin-top:18px">
     <h3>Backup e trasferimento</h3>
@@ -357,8 +385,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.6.2';
-const APP_NOTE = 'corretto l\'avvio su smartphone quando il database è bloccato da un\'altra finestra aperta';
+const APP_VERSION = '1.7';
+const APP_NOTE = 'sincronizzazione automatica e cifrata tra i tuoi dispositivi';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -862,7 +890,7 @@ function touch() {
   cur.updated = Date.now();
   clearTimeout(saveT);
   saveT = setTimeout(() => DB.put(cur).catch(() => toast('Impossibile salvare: spazio esaurito?', 4000)), 400);
-  histSchedule();
+  histSchedule(); syncSoon(90000);
   refresh();
 }
 async function flushSave() { clearTimeout(saveT); if (cur) { try { await DB.put(cur); } catch (e) { } } }
@@ -1004,11 +1032,11 @@ $('#plist').onclick = async e => {
   if (b.dataset.a === 'exp') { await exportBackup([p], [], slug(p.name) + '.vcp'); return; }
   if (b.dataset.a === 'dup') {
     const c = { ...p, id: uid(), name: p.name + ' (copia)', created: Date.now(), updated: Date.now(), slides: p.slides.map(s => ({ ...s, id: uid() })) };
-    await DB.put(c); renderHome(); toast('Progetto duplicato');
+    await DB.put(c); renderHome(); toast('Progetto duplicato'); syncSoon(2000);
   }
   if (b.dataset.a === 'del' && await askConfirm(`Eliminare «${p.name}» e tutte le sue foto da questo dispositivo?`)) {
     p.slides.forEach(s => { if (thumbs.has(s.id)) { URL.revokeObjectURL(thumbs.get(s.id)); thumbs.delete(s.id); } });
-    await DB.del(id); renderHome();
+    await DB.del(id); if (sync.cfg) { tombAdd(id); syncSoon(2000); } renderHome();
   }
 };
 $('#btnNew').onclick = async () => {
@@ -1032,7 +1060,7 @@ async function closeProject() {
   if (audioEl) audioEl.pause();
   if (voiceEl) voiceEl.pause();
   vpool.dispose();
-  cur = null; $('#editor').hidden = true; $('#home').hidden = false; renderHome();
+  cur = null; $('#editor').hidden = true; $('#home').hidden = false; renderHome(); syncSoon(1500);
 }
 $('#btnBack').onclick = closeProject;
 $('#pname').oninput = e => { cur.name = e.target.value; touch(); };
@@ -1751,7 +1779,7 @@ async function packBackup(projs, tpls) {
   const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length);
   return new Blob([VCP_MAGIC, len, head, ...blobs], { type: 'application/octet-stream' });
 }
-async function unpackBackup(file) {
+async function unpackBackup(file, opts = {}) {
   if (file.size < 10) throw new Error('il file è vuoto');
   const top = new Uint8Array(await file.slice(0, 9).arrayBuffer());
   if (new TextDecoder().decode(top.slice(0, 5)) !== VCP_MAGIC) throw new Error('non è un file di backup di Video Creator');
@@ -1793,6 +1821,7 @@ async function unpackBackup(file) {
       }).filter(s => s.blob && (s.kind !== 'video' || s.thumb))
     };
   });
+  if (opts.keep) projects.forEach((pp, i) => { const m = meta.projects[i] || {}; if (/^[\w-]{4,40}$/.test(m.id || '')) pp.id = m.id; pp.created = +m.created || pp.created; pp.updated = +m.updated || pp.updated; });
   const templates = (meta.templates || []).map(t => {
     const base = newProject('x');
     return { id: uid(), name: txt_(t.name || 'Modello', 50), created: Date.now(), data: { ...sanitizeStyle(t.data || {}, base), logo: get((t.data || {}).logo) } };
@@ -1823,7 +1852,7 @@ $('#fImport').onchange = async e => {
     if (!ps.length && !ts.length) throw new Error('il file non contiene progetti');
     for (const p of ps) await DB.put(p);
     for (const t of ts) await DB.put(t, 'templates');
-    await renderHome();
+    await renderHome(); syncSoon(2000);
     toast(`Importati ${ps.length} progetti e ${ts.length} modelli`, 4000);
   } catch (err) { toast('Importazione non riuscita: ' + err.message, 6000); }
 };
@@ -1888,6 +1917,230 @@ $('#btnInstall').onclick = async () => { if (!deferredInstall) return; deferredI
 window.addEventListener('appinstalled', () => $('#btnInstall').hidden = true);
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
 window.addEventListener('pagehide', () => { flushSave(); });
+/* ---------- Sincronizzazione tra dispositivi (repository GitHub privato, dati cifrati) ---------- */
+// I progetti vengono cifrati sul dispositivo (AES-256-GCM, chiave dalla frase segreta) prima di partire:
+// su GitHub restano solo file illeggibili. La frase segreta e il token non lasciano mai il dispositivo.
+const SYNC_CHUNK = 10 * 1048576, SYNC_MAX = 400 * 1048576;
+const sync = { cfg: null, busy: false, keyFor: '', key: null, soonT: null };
+function syncLoad() { try { sync.cfg = JSON.parse(localStorage.getItem('vc_sync') || 'null'); } catch (e) { sync.cfg = null; } }
+function syncSave() { try { localStorage.setItem('vc_sync', JSON.stringify(sync.cfg)); return true; } catch (e) { return false; } }
+const tombs = () => { try { return JSON.parse(localStorage.getItem('vc_tomb') || '{}'); } catch (e) { return {}; } };
+const tombSet = o => { try { localStorage.setItem('vc_tomb', JSON.stringify(o)); } catch (e) { } };
+function tombAdd(id) { const t = tombs(); t[id] = Date.now(); tombSet(t); }
+const u8 = s => new TextEncoder().encode(s);
+function b64e(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function b64d(str) { const s = atob(str.replace(/\s/g, '')), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+function blobB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey('raw', u8(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encBytes(key, buf) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+}
+async function decBytes(key, buf) {
+  const b = new Uint8Array(buf);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)));
+}
+// --- API GitHub (contenuti del repository) ---
+async function gh(method, path, body, accept) {
+  const c = sync.cfg;
+  const res = await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`, {
+    method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + c.token, Accept: accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) throw new Error('Token non valido o scaduto: creane uno nuovo e ricollega.');
+  if (res.status === 403 && /rate|abuse/i.test(await res.clone().text())) throw new Error('GitHub chiede di attendere qualche minuto.');
+  return res;
+}
+const ghErr = async (res, what) => new Error(`${what} (errore ${res.status}${res.status === 404 ? ': repository o permessi non corretti' : ''})`);
+async function ghMeta(path) { const r = await gh('GET', path); if (r.status === 404) return null; if (!r.ok) throw await ghErr(r, 'Lettura non riuscita'); return (await r.json()).sha; }
+async function ghGetSmall(path) {
+  const r = await gh('GET', path); if (r.status === 404) return null; if (!r.ok) throw await ghErr(r, 'Lettura non riuscita');
+  const j = await r.json(); return { sha: j.sha, bytes: b64d(j.content || '') };
+}
+async function ghGetRaw(path) {
+  const r = await gh('GET', path, null, 'application/vnd.github.raw+json'); if (!r.ok) throw await ghErr(r, 'Scaricamento non riuscito');
+  return r.arrayBuffer();
+}
+async function ghPut(path, data, sha, opt = {}) {
+  const content = data instanceof Blob ? await blobB64(data) : b64e(data);
+  for (let k = 0; k < 2; k++) {
+    const r = await gh('PUT', path, { message: 'sync', content, ...(sha ? { sha } : {}) });
+    if (r.ok) return (await r.json()).content.sha;
+    if ((r.status === 409 || r.status === 422) && k === 0 && !opt.strict) { sha = await ghMeta(path); continue; }
+    if (r.status === 409 || r.status === 422) { const e = new Error('stale'); e.stale = true; throw e; }
+    throw await ghErr(r, 'Caricamento non riuscito');
+  }
+}
+async function ghDel(path, sha) {
+  if (!sha) sha = await ghMeta(path); if (!sha) return;
+  const r = await gh('DELETE', path, { message: 'sync', sha });
+  if (!r.ok && r.status !== 404) throw await ghErr(r, 'Eliminazione non riuscita');
+}
+async function syncKey() {
+  const c = sync.cfg, id = c.repo + '|' + c.pass;
+  if (sync.key && sync.keyFor === id) return sync.key;
+  const vf = await ghGetSmall('vc.json');
+  let key;
+  if (!vf) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    key = await deriveKey(c.pass, salt);
+    const check = await encBytes(key, u8('video-creator-ok'));
+    await ghPut('vc.json', u8(JSON.stringify({ v: 1, salt: b64e(salt), check: b64e(check) })), null, { strict: true });
+  } else {
+    const j = JSON.parse(new TextDecoder().decode(vf.bytes));
+    key = await deriveKey(c.pass, b64d(j.salt));
+    try { await decBytes(key, b64d(j.check)); } catch (e) { throw new Error('La frase segreta non coincide con quella usata sugli altri dispositivi.'); }
+  }
+  sync.key = key; sync.keyFor = id; return key;
+}
+const projSize = p => (p.slides || []).reduce((a, s) => a + ((s.blob && s.blob.size) || 0) + ((s.thumb && s.thumb.size) || 0), 0) + ((p.music && p.music.size) || 0) + ((p.voice && p.voice.size) || 0) + ((p.logo && p.logo.size) || 0);
+async function syncPush(key, man, p) {
+  const pack = await packBackup([p], []);
+  const n = Math.max(1, Math.ceil(pack.size / SYNC_CHUNK));
+  const old = man.projects[p.id], sh = [];
+  for (let i = 0; i < n; i++) {
+    const raw = await pack.slice(i * SYNC_CHUNK, (i + 1) * SYNC_CHUNK).arrayBuffer();
+    const enc = await encBytes(key, raw);
+    sh.push(await ghPut(`d/${p.id}.${i}.bin`, enc, old && old.sh && old.sh[i]));
+  }
+  if (old && !old.del) for (let i = n; i < (old.n || 0); i++) await ghDel(`d/${p.id}.${i}.bin`, old.sh && old.sh[i]);
+  man.projects[p.id] = { u: p.updated, rev: ((old && old.rev) || 0) + 1, n, sh };
+  return man.projects[p.id].rev;
+}
+async function syncPullFile(key, id, R) {
+  const parts = [];
+  for (let i = 0; i < R.n; i++) parts.push(await decBytes(key, await ghGetRaw(`d/${id}.${i}.bin`)));
+  return new Blob(parts);
+}
+async function syncPass(report) {
+  const c = sync.cfg, key = await syncKey();
+  const mf = await ghGetSmall('manifest.bin');
+  let man = { projects: {} };
+  if (mf) { try { man = JSON.parse(new TextDecoder().decode(await decBytes(key, mf.bytes))); } catch (e) { throw new Error('Dati remoti illeggibili: frase segreta diversa?'); } }
+  c.base = c.base || {};
+  const tomb = tombs(), lm = new Map((await DB.all()).map(p => [p.id, p]));
+  let dirty = false;
+  for (const id of new Set([...lm.keys(), ...Object.keys(man.projects), ...Object.keys(tomb)])) {
+    const L = lm.get(id), R = man.projects[id], T = tomb[id], open = cur && cur.id === id;
+    const bb = c.base[id], b = (bb && typeof bb === 'object') ? bb : null;   // ultimo stato sincronizzato: { u: modifica locale, rev: revisione remota }
+    const push = async () => { const rev = await syncPush(key, man, L); c.base[id] = { u: L.updated, rev }; report.up++; dirty = true; };
+    const pull = async () => {
+      const p = (await unpackBackup(await syncPullFile(key, id, R), { keep: true })).projects[0];
+      if (p) { await DB.put(p); c.base[id] = { u: p.updated, rev: R.rev || 0 }; report.down++; }
+    };
+    if (L) {
+      delete tomb[id];
+      if (projSize(L) > SYNC_MAX) { report.skipped.push(L.name); continue; }
+      const lCh = !b || L.updated > b.u;
+      if (!R) { await push(); continue; }
+      if (R.del) {
+        if (lCh) { await push(); }                       // modificato dopo l'eliminazione altrove: lo si tiene
+        else if (!open) { await DB.del(id); delete c.base[id]; report.removed++; }
+        continue;
+      }
+      const rCh = !b || (R.rev || 0) > b.rev;
+      if (!lCh && !rCh) continue;
+      if (rCh && !lCh) { if (!open) await pull(); }
+      else if (lCh && !rCh) await push();
+      else {
+        // modificato su entrambi i dispositivi: si tengono tutte e due le versioni
+        const p = (await unpackBackup(await syncPullFile(key, id, R))).projects[0];
+        if (p) { p.name = txt_(p.name + ' (da altro dispositivo)', 60); await DB.put(p); report.conflict++; }
+        await push();
+      }
+      continue;
+    }
+    // il progetto non esiste su questo dispositivo
+    let gone = true;
+    if (R && !R.del) {
+      const mine = T && (b ? (R.rev || 0) <= b.rev : T >= R.u);   // l'ho eliminato io e nessuno l'ha modificato dopo
+      if (mine) {
+        for (let i = 0; i < (R.n || 0); i++) await ghDel(`d/${id}.${i}.bin`, R.sh && R.sh[i]);
+        man.projects[id] = { u: T, rev: (R.rev || 0) + 1, del: true, n: 0, sh: [] }; dirty = true; report.removed++;
+      } else { await pull(); gone = false; }
+    }
+    delete tomb[id]; if (gone) delete c.base[id];
+  }
+  if (dirty) {
+    const enc = await encBytes(key, u8(JSON.stringify(man)));
+    await ghPut('manifest.bin', enc, mf && mf.sha, { strict: true });
+  }
+  tombSet(tomb);
+}
+function setSyncUI(msg, bad) {
+  const el = $('#syncStatus'); if (!el) return;
+  el.textContent = msg; el.style.color = bad ? '#ff8a80' : '';
+  const bd = $('#syncBadge'); if (bd) bd.textContent = sync.cfg ? (bad ? '· errore' : sync.busy ? '· in corso…' : '· attiva') : '';
+}
+async function syncNow(manual) {
+  if (!sync.cfg || sync.busy || exporting) return;
+  if (!navigator.onLine) { if (manual) setSyncUI('Nessuna connessione: riprovo appena torna internet.', true); return; }
+  sync.busy = true; setSyncUI('Sincronizzazione in corso…');
+  const report = { up: 0, down: 0, conflict: 0, removed: 0, skipped: [] };
+  try {
+    if (cur) { clearTimeout(saveT); try { await DB.put(cur); } catch (e) { } }
+    for (let a = 0; ; a++) {
+      try { await syncPass(report); break; } catch (e) { if (e.stale && a < 2) continue; throw e; }
+    }
+    sync.cfg.last = Date.now(); syncSave();
+    const parts = [];
+    if (report.up) parts.push(`${report.up} inviati`); if (report.down) parts.push(`${report.down} ricevuti`);
+    if (report.removed) parts.push(`${report.removed} eliminati`); if (report.conflict) parts.push(`${report.conflict} in conflitto (copia salvata)`);
+    if (report.skipped.length) parts.push(`troppo grandi: ${report.skipped.join(', ')}`);
+    sync.busy = false;
+    setSyncUI('Sincronizzato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + (parts.length ? ' · ' + parts.join(', ') : ' · tutto aggiornato'));
+    if (report.down || report.removed || report.conflict) { if (!$('#home').hidden) renderHome(); if (manual || report.down) toast('Sincronizzazione: progetti aggiornati', 3000); }
+  } catch (e) {
+    console.error('sync', e); sync.busy = false;
+    setSyncUI('Sincronizzazione non riuscita: ' + (e && e.message || e), true);
+  } finally { sync.busy = false; }
+}
+function syncSoon(ms) { if (!sync.cfg) return; clearTimeout(sync.soonT); sync.soonT = setTimeout(() => syncNow(false), ms); }
+function syncUIInit() {
+  syncLoad();
+  const on = !!sync.cfg;
+  $('#syncSetup').hidden = on; $('#syncOn').hidden = !on;
+  if (on) { $('#syncRepoShow').textContent = sync.cfg.repo; setSyncUI(sync.cfg.last ? 'Ultima sincronizzazione: ' + new Date(sync.cfg.last).toLocaleString('it-IT') : 'Non ancora sincronizzato'); }
+  else $('#syncBadge').textContent = '';
+}
+$('#btnSyncOn').onclick = async () => {
+  const repo = $('#syncRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), token = $('#syncToken').value.trim(), pass = $('#syncPass').value;
+  const msg = $('#syncSetupMsg');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { msg.textContent = 'Scrivi il repository come proprietario/nome, ad esempio iubilate-ita/video-creator-dati.'; return; }
+  if (token.length < 20) { msg.textContent = 'Incolla il token di accesso (è un codice lungo).'; return; }
+  if (pass.length < 8) { msg.textContent = 'La frase segreta deve avere almeno 8 caratteri.'; return; }
+  sync.cfg = { repo, token, pass, base: {}, last: 0 }; sync.key = null;
+  msg.textContent = 'Verifico il collegamento…'; $('#btnSyncOn').disabled = true;
+  try {
+    const r = await fetch('https://api.github.com/repos/' + repo, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+    if (r.status === 401) throw new Error('Token non valido o scaduto.');
+    if (r.status === 404) throw new Error('Repository non trovato o token senza permesso. Controlla il nome e che il token abbia accesso a quel repository.');
+    if (!r.ok) throw await ghErr(r, 'Collegamento non riuscito');
+    const info = await r.json();
+    if (!info.private) throw new Error('Questo repository è PUBBLICO: chiunque potrebbe vederne i file. Usa un repository privato.');
+    if (info.permissions && info.permissions.push === false) throw new Error('Il token non può scrivere nel repository: serve il permesso «Contents: Read and write».');
+    await syncKey();
+    if (!syncSave()) throw new Error('Il browser non permette di salvare le impostazioni.');
+    msg.textContent = ''; $('#syncToken').value = ''; $('#syncPass').value = '';
+    syncUIInit(); await syncNow(true);
+  } catch (e) { sync.cfg = null; msg.textContent = e.message || String(e); }
+  finally { $('#btnSyncOn').disabled = false; }
+};
+$('#btnSyncNow').onclick = () => syncNow(true);
+$('#btnSyncOff').onclick = async () => {
+  if (!await askConfirm('Scollegare questo dispositivo? I progetti restano qui e anche su GitHub; semplicemente non si sincronizzano più.')) return;
+  try { localStorage.removeItem('vc_sync'); localStorage.removeItem('vc_tomb'); } catch (e) { }
+  sync.cfg = null; sync.key = null; syncUIInit();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoon(800); });
+window.addEventListener('online', () => syncSoon(1500));
+setInterval(() => { if (!document.hidden) syncNow(false); }, 180000);
+
 window.addEventListener('error', e => { try { toast('Errore: ' + (e.message || 'sconosciuto'), 7000); } catch (x) { } });
 window.addEventListener('unhandledrejection', e => { try { toast('Errore: ' + ((e.reason && e.reason.message) || e.reason || 'sconosciuto'), 7000); } catch (x) { } });
 
@@ -1902,7 +2155,7 @@ window.addEventListener('unhandledrejection', e => { try { toast('Errore: ' + ((
     return;
   }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
-  renderHome();
+  renderHome(); syncUIInit(); syncSoon(1200);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
 </script>
