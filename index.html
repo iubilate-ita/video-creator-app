@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.5</title>
+<title>Video Creator 1.6</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -117,6 +117,18 @@ details.more .opts label{margin:4px 0 0}
   </div>
   <p class="muted">Crea video promozionali dalle tue foto. Foto, musica e progetti restano <b>solo su questo dispositivo</b>: non vengono caricati su nessun server.</p>
   <div id="plist" class="projects"></div>
+  <details class="panel" style="margin-top:18px" id="guide">
+    <summary style="cursor:pointer;font-weight:700">Guida rapida</summary>
+    <ol class="note" style="padding-left:20px;line-height:1.6">
+      <li><b>Nuovo video</b>: dai un nome e aggiungi foto (e, se vuoi, brevi clip) dalla scheda <b>Foto</b>.</li>
+      <li>Scheda <b>Stile</b>: scegli un modello pronto, il formato (9:16 per storie e Reels, 16:9 per YouTube), colori, carattere e logo.</li>
+      <li>Scheda <b>Foto</b>: tocca una foto per scrivere titolo e testi, cambiare l'inquadratura o la durata.</li>
+      <li>Scheda <b>Audio</b>: carica la musica, registra la voce e, se vuoi, fai durare le foto a tempo di musica.</li>
+      <li>Scheda <b>Esporta</b>: premi «Crea il video» e poi Salva o Condividi. Tieni l'app aperta finché finisce.</li>
+      <li>Ogni tanto salva un <b>backup</b> qui sotto: i progetti vivono solo in questo browser.</li>
+      <li>Hai sbagliato? Usa le frecce di annulla/ripeti in alto nell'editor. Tocca l'etichetta della versione per leggere le novità.</li>
+    </ol>
+  </details>
   <div class="panel" style="margin-top:18px">
     <h3>Backup e trasferimento</h3>
     <p class="note">I progetti vivono solo in questo browser: se cancelli i dati del sito o cambi dispositivo li perdi. Salva ogni tanto un backup in un file e conservalo (Drive, PC, chiavetta).</p>
@@ -338,8 +350,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.5';
-const APP_NOTE = 'esportazione MP4 veloce, con durata corretta e più veloce del tempo reale';
+const APP_VERSION = '1.6';
+const APP_NOTE = '5 caratteri nuovi incorporati, 4 nuovi modelli di stile, guida rapida in app';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -387,8 +399,24 @@ const FONTS = {
   moderno:  { label: 'Moderno',  css: '700 {s}px system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' },
   elegante: { label: 'Elegante', css: 'italic 700 {s}px Georgia,"Times New Roman",serif' },
   impatto:  { label: 'Impatto',  css: '900 {s}px Impact,"Arial Black","Roboto Condensed",sans-serif' },
-  leggero:  { label: 'Leggero',  css: '300 {s}px system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' }
+  leggero:  { label: 'Leggero',  css: '300 {s}px system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif' },
+  montserrat: { label: 'Montserrat (pulito)',   css: '700 {s}px "VC Montserrat",system-ui,sans-serif', file: 'montserrat-latin-700-normal', fam: 'VC Montserrat', w: '700' },
+  playfair:   { label: 'Playfair (raffinato)',  css: '700 {s}px "VC Playfair",Georgia,serif', file: 'playfair-display-latin-700-normal', fam: 'VC Playfair', w: '700' },
+  oswald:     { label: 'Oswald (stretto)',      css: '700 {s}px "VC Oswald",Impact,sans-serif', file: 'oswald-latin-700-normal', fam: 'VC Oswald', w: '700' },
+  pacifico:   { label: 'Pacifico (corsivo)',    css: '400 {s}px "VC Pacifico",cursive', file: 'pacifico-latin-400-normal', fam: 'VC Pacifico', w: '400' },
+  lora:       { label: 'Lora (da libro)',       css: '700 {s}px "VC Lora",Georgia,serif', file: 'lora-latin-700-normal', fam: 'VC Lora', w: '700' }
 };
+// Caratteri incorporati nell'app (cartella fonts/): si caricano una volta sola, anche offline
+let fontsPromise = null;
+function loadFonts() {
+  if (fontsPromise) return fontsPromise;
+  if (typeof FontFace === 'undefined') return (fontsPromise = Promise.resolve());
+  fontsPromise = Promise.all(Object.values(FONTS).filter(f => f.file).map(async f => {
+    try { const ff = new FontFace(f.fam, `url(fonts/${f.file}.woff2)`, { weight: f.w }); await ff.load(); document.fonts.add(ff); } catch (e) { }
+  })).then(() => { if (typeof refresh === 'function' && cur) refresh(); });
+  return fontsPromise;
+}
+loadFonts();
 const MOTIONS = { in: 'Zoom avanti', out: 'Zoom indietro', left: 'Scorri verso sinistra', right: 'Scorri verso destra', none: 'Fermo' };
 const FILTERS = {
   none:    { label: 'Nessuno',          css: '' },
@@ -1449,6 +1477,7 @@ async function exportFast(p, tl, setProg) {
   let encErr = null;
   try {
     setProg(0, 'Preparazione delle foto…');
+    await loadFonts();
     const maxDim = p.res >= 1080 ? 1920 : 1280;
     for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
     if (p.logo) { try { logo = await loadBitmap(p.logo, 512); } catch (e) { } }
@@ -1551,6 +1580,7 @@ $('#btnExport').onclick = async () => {
       if (!mime) { setProg(0, 'Questo dispositivo non riesce a creare il video.'); return; }
     }
     setProg(0, 'Preparazione delle foto…');
+    await loadFonts();
     const maxDim = p.res >= 1080 ? 1920 : 1280;
     for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
     if (p.logo) { try { logo = await loadBitmap(p.logo, 512); } catch (e) { } }
@@ -1781,6 +1811,10 @@ const BUILTIN_TPL = [
   { id: 'b:promo',    name: 'Promo veloce (9:16)',      data: { format: '9:16', defaultDur: 2,   motion: 'in',    transition: 'slide', td: 0.4, brand: B_(0, 'impatto'), filter: 'vivido', textPos: 'bottom',  logoPos: 'tr', logoSize: 16 } },
   { id: 'b:social',   name: 'Storia social (9:16)',     data: { format: '9:16', defaultDur: 3,   motion: 'out',   transition: 'zoom',  td: 0.6, brand: B_(1, 'moderno'), filter: 'none', textPos: 'center',  logoPos: 'br', logoSize: 18 } },
   { id: 'b:elegante', name: 'Elegante e lento (16:9)',  data: { format: '16:9', defaultDur: 4.5, motion: 'right', transition: 'fade',  td: 1.0, brand: B_(2, 'elegante'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12 } },
+  { id: 'b:lusso',     name: 'Lusso (16:9)',             data: { format: '16:9', defaultDur: 4,   motion: 'in',    transition: 'fade',  td: 1.2, brand: B_(2, 'playfair'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 11 } },
+  { id: 'b:sport',    name: 'Energia sport (9:16)',     data: { format: '9:16', defaultDur: 1.8, motion: 'in',    transition: 'slide', td: 0.3, brand: B_(0, 'oswald'), filter: 'vivido', textPos: 'center', logoPos: 'tr', logoSize: 15 } },
+  { id: 'b:ricordo',  name: 'Ricordi e viaggi (16:9)',  data: { format: '16:9', defaultDur: 4,   motion: 'right', transition: 'fade',  td: 1.0, brand: B_(1, 'pacifico'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12 } },
+  { id: 'b:negozio',  name: 'Negozio e prodotti (9:16)', data: { format: '9:16', defaultDur: 2.5, motion: 'left',  transition: 'zoom',  td: 0.5, brand: B_(3, 'montserrat'), filter: 'vivido', textPos: 'bottom', logoPos: 'tl', logoSize: 16 } },
   { id: 'b:minimal',  name: 'Minimal (16:9)',           data: { format: '16:9', defaultDur: 3.5, motion: 'left',  transition: 'fade',  td: 0.8, brand: B_(4, 'leggero'), filter: 'none', textPos: 'bottom',  logoPos: 'tl', logoSize: 12 } }
 ];
 let userTpls = [];

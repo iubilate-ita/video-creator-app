@@ -2,9 +2,10 @@
 // - La pagina principale: prima la rete (così una nuova versione compare subito alla prima apertura),
 //   la copia salvata serve solo quando non c'è connessione.
 // - Icone e altri file: "stale-while-revalidate" (risposta immediata dalla copia salvata e aggiornamento in background).
-const CACHE = 'video-creator-v4';
+const CACHE = 'video-creator-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest',
   './vendor/mp4-muxer.js',
+  './fonts/montserrat-latin-700-normal.woff2', './fonts/playfair-display-latin-700-normal.woff2', './fonts/oswald-latin-700-normal.woff2', './fonts/pacifico-latin-400-normal.woff2', './fonts/lora-latin-700-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
