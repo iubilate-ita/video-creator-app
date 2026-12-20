@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.4</title>
+<title>Video Creator 1.5</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -292,9 +292,9 @@ details.more .opts label{margin:4px 0 0}
           <div><label>Qualità</label>
             <select id="sRes"><option value="720">HD 720p (veloce)</option><option value="1080">Full HD 1080p</option></select></div>
           <div><label>Tipo di file</label>
-            <select id="sFmt"><option value="auto">Automatico (MP4 se possibile)</option><option value="webm">WebM</option></select></div>
+            <select id="sFmt"><option value="auto">MP4 veloce (consigliato)</option><option value="rt">MP4 in tempo reale (compatibile)</option><option value="webm">WebM in tempo reale</option></select></div>
         </div>
-        <div class="warn">Il video viene registrato <b>in tempo reale</b>: un video di 30 secondi richiede 30 secondi. Tieni lo schermo acceso e l'app aperta fino alla fine.</div>
+        <div class="warn" id="expWarn"></div>
         <div class="row">
           <button id="btnExport" class="primary">Crea video</button>
           <button id="btnCancel" class="danger" hidden>Annulla</button>
@@ -329,6 +329,7 @@ details.more .opts label{margin:4px 0 0}
 </div>
 <div id="toast" class="toast" hidden></div>
 
+<script src="vendor/mp4-muxer.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -337,8 +338,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.4';
-const APP_NOTE = 'voce fuori campo, musica che si abbassa sotto la voce, durate a tempo di musica';
+const APP_VERSION = '1.5';
+const APP_NOTE = 'esportazione MP4 veloce, con durata corretta e più veloce del tempo reale';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -734,7 +735,7 @@ function makeVideoPool() {
       const v = els.get(id); if (!v) return;
       v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(v._url); els.delete(id);
     },
-    sync(tl, t, playing) {
+    sync(tl, t, playing, eps = 0.04) {
       for (const it of tl.items) {
         if (it.s.kind !== 'video') continue;
         const vs = it.s.vstart || 0, id = it.s.id;
@@ -751,7 +752,7 @@ function makeVideoPool() {
           else if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want;
         } else {
           if (!v.paused) v.pause();
-          if (Math.abs(v.currentTime - want) > 0.04) v.currentTime = want;
+          if (Math.abs(v.currentTime - want) > eps) v.currentTime = want;
         }
       }
     },
@@ -1137,7 +1138,7 @@ function bindStyle() {
   $('#rVoiceVol').value = cur.voiceVol; $('#lblVoiceVol').textContent = cur.voiceVol;
   $('#nVoiceOff').value = cur.voiceOffset || 0;
   $('#duckOn').checked = cur.duckOn; $('#rDuck').value = cur.duckLevel; $('#lblDuck').textContent = cur.duckLevel;
-  $('#sRes').value = cur.res; $('#sFmt').value = cur.fmt;
+  $('#sRes').value = cur.res; $('#sFmt').value = cur.fmt; updExpWarn();
   $('#sFilter').value = cur.filter; $('#sTextPos').value = cur.textPos;
   $('#endOn').checked = cur.end.on; $('#endTitle').value = cur.end.title; $('#endLines').value = cur.end.lines;
   $('#endSub').value = cur.end.sub; $('#rEndDur').value = cur.end.dur; $('#lblEndDur').textContent = cur.end.dur; endSync();
@@ -1380,13 +1381,154 @@ $('#endOn').addEventListener('change', () => { if (cur.end.on) { const tl = time
 let outURL = null, outBlob = null, outName = '', cancelFlag = false, wakeLock = null;
 function resetResult() { $('#result').hidden = true; if (outURL) { URL.revokeObjectURL(outURL); outURL = null; } outBlob = null; $('#progWrap').hidden = true; $('#progTxt').textContent = ''; }
 $('#sRes').onchange = e => { cur.res = +e.target.value; touch(); };
-$('#sFmt').onchange = e => { cur.fmt = e.target.value; touch(); };
+function updExpWarn() {
+  const f = cur ? cur.fmt : 'auto';
+  $('#expWarn').innerHTML = f === 'auto'
+    ? 'Il video viene creato <b>più veloce del tempo reale</b>. Tieni comunque l\'app aperta e lo schermo acceso fino alla fine. Se il dispositivo non lo permette, l\'app passa da sola alla registrazione in tempo reale.'
+    : 'Il video viene registrato <b>in tempo reale</b>: un video di 30 secondi richiede 30 secondi. Tieni lo schermo acceso e l\'app aperta fino alla fine.';
+}
+$('#sFmt').onchange = e => { cur.fmt = e.target.value; touch(); updExpWarn(); };
 function pickMime(pref) {
   if (typeof MediaRecorder === 'undefined') return '';
   const mp4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'];
   const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-  const list = pref === 'webm' ? webm : [...mp4, ...webm];
+  const list = pref === 'webm' ? webm : [...mp4, ...webm]; // 'auto' e 'rt' usano la registrazione in tempo reale
   return list.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+
+/* ---- Esportazione veloce (WebCodecs + MP4) ---- */
+async function pickVideoCodec(w, h, bitrate, fps) {
+  const cands = [['avc1.640033', 'avc'], ['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42E028', 'avc'], ['vp09.00.40.08', 'vp9']];
+  for (const [codec, mux] of cands) {
+    const cfg = { codec, width: w, height: h, bitrate, framerate: fps };
+    if (mux === 'avc') cfg.avc = { format: 'avc' };
+    try { const r = await VideoEncoder.isConfigSupported(cfg); if (r && r.supported) return { cfg: r.config || cfg, mux, codec }; } catch (e) { }
+  }
+  return null;
+}
+async function pickAudioCodec(sr, ch) {
+  for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+    const cfg = { codec, sampleRate: sr, numberOfChannels: ch, bitrate: 128000 };
+    try { const r = await AudioEncoder.isConfigSupported(cfg); if (r && r.supported) return { cfg: r.config || cfg, mux, codec }; } catch (e) { }
+  }
+  return null;
+}
+async function mixAudio(p, total, sr) {
+  const n = Math.ceil(total * sr);
+  const oc = new OfflineAudioContext(2, n, sr);
+  if (p.music) {
+    const buf = await oc.decodeAudioData(await p.music.arrayBuffer());
+    const g = oc.createGain(), src = oc.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const ms = clamp(p.musicStart || 0, 0, Math.max(0, buf.duration - 0.5)); src.loopStart = ms;
+    src.connect(g); g.connect(oc.destination);
+    const pts = musicKeyTimes(p, total);
+    g.gain.setValueAtTime(musicGain(p, pts[0], total), pts[0]);
+    for (let k = 1; k < pts.length; k++) g.gain.linearRampToValueAtTime(musicGain(p, pts[k], total), pts[k]);
+    src.start(0, ms);
+  }
+  if (p.voice) {
+    const vb = await oc.decodeAudioData(await p.voice.arrayBuffer());
+    const vg = oc.createGain(); vg.gain.value = p.voiceVol / 100;
+    const vs = oc.createBufferSource(); vs.buffer = vb; vs.connect(vg); vg.connect(oc.destination);
+    vs.start(Math.max(0, p.voiceOffset || 0));
+  }
+  return oc.startRendering();
+}
+// Restituisce 'done' | 'cancel' | false (non supportato o fallito: si passa al tempo reale)
+async function exportFast(p, tl, setProg) {
+  if (!window.Mp4Muxer || typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return false;
+  const fps = 30, SR = 48000;
+  let { w, h } = dimsOf(p, p.res); w &= ~1; h &= ~1;
+  const vc = await pickVideoCodec(w, h, p.res >= 1080 ? 10e6 : 5e6, fps);
+  if (!vc) return false;
+  const hasAudio = !!(p.music || p.voice);
+  let ac = null;
+  if (hasAudio) { if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return false; ac = await pickAudioCodec(SR, 2); if (!ac) return false; }
+  const epool = makeVideoPool(); const imgs = new Map(); let logo = null, venc = null, aenc = null, cancelled = false;
+  let encErr = null;
+  try {
+    setProg(0, 'Preparazione delle foto…');
+    const maxDim = p.res >= 1080 ? 1920 : 1280;
+    for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
+    if (p.logo) { try { logo = await loadBitmap(p.logo, 512); } catch (e) { } }
+    const ec = document.createElement('canvas'); ec.width = w; ec.height = h;
+    const ex = ec.getContext('2d');
+    const getImg = s => s.kind === 'video' ? epool.get(s) : imgs.get(s.id);
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: vc.mux, width: w, height: h, frameRate: fps },
+      ...(ac ? { audio: { codec: ac.mux, numberOfChannels: 2, sampleRate: SR } } : {}),
+      fastStart: 'in-memory', firstTimestampBehavior: 'offset'
+    });
+    venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { encErr = e; } });
+    venc.configure(vc.cfg);
+    if (ac) {
+      setProg(0, 'Preparazione dell\'audio…');
+      const mix = await mixAudio(p, tl.total, SR);
+      aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { encErr = e; } });
+      aenc.configure(ac.cfg);
+      const L = mix.getChannelData(0), R = mix.numberOfChannels > 1 ? mix.getChannelData(1) : L, CH = 4800;
+      for (let o = 0; o < mix.length; o += CH) {
+        const n = Math.min(CH, mix.length - o), d = new Float32Array(n * 2);
+        d.set(L.subarray(o, o + n), 0); d.set(R.subarray(o, o + n), n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / SR * 1e6), data: d });
+        aenc.encode(ad); ad.close();
+        if (aenc.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 0));
+        if (encErr) throw encErr;
+      }
+    }
+    const waitReady = async (t) => {
+      for (const it of tl.items) {
+        if (it.s.kind !== 'video' || t < it.start - 0.001 || t > it.start + it.dur + 0.001) continue;
+        const v = epool.ensure(it.s);
+        for (let k = 0; k < 40 && (v.seeking || v.readyState < 2); k++) {
+          await new Promise(r => { const to = setTimeout(r, 250); const done = () => { clearTimeout(to); r(); }; v.addEventListener('seeked', done, { once: true }); v.addEventListener('loadeddata', done, { once: true }); });
+        }
+      }
+    };
+    const N = Math.max(1, Math.round(tl.total * fps)), tStart = performance.now();
+    for (let i = 0; i < N; i++) {
+      if (cancelFlag) { cancelled = true; break; }
+      if (encErr) throw encErr;
+      const t = Math.min(i / fps, tl.total);
+      epool.sync(tl, t, false, 0.001);
+      await waitReady(t);
+      frame(ex, p, tl, t, w, h, getImg, logo);
+      const vf = new VideoFrame(ec, { timestamp: Math.round(i / fps * 1e6), duration: Math.round(1e6 / fps) });
+      venc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+      while (venc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
+      if (i % 6 === 0) {
+        const el = (performance.now() - tStart) / 1000, eta = i > 10 ? el / i * (N - i) : 0;
+        setProg(i / N, `Creazione del video… ${Math.round(i / N * 100)}%` + (eta > 2 ? ` · circa ${Math.ceil(eta)} s rimanenti` : ''));
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    if (cancelled) { setProg(0, 'Esportazione annullata.'); return 'cancel'; }
+    setProg(0.99, 'Completamento del file…');
+    await venc.flush(); if (aenc) await aenc.flush();
+    if (encErr) throw encErr;
+    muxer.finalize();
+    outBlob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+    outName = `${slug(p.name)}.mp4`;
+    outURL = URL.createObjectURL(outBlob);
+    $('#out').src = outURL; $('#result').hidden = false;
+    let note = '';
+    if (vc.mux !== 'avc' || (ac && ac.mux !== 'aac')) note = ' · Questo dispositivo non crea il formato MP4 più diffuso (H.264/AAC): se un social non lo accetta, scegli «MP4 in tempo reale».';
+    $('#resInfo').textContent = `${outName} · ${(outBlob.size / 1048576).toFixed(1)} MB · ${fmtT(tl.total)}` + note;
+    setProg(1, 'Video pronto!');
+    return 'done';
+  } catch (err) {
+    console.error('exportFast', err);
+    toast('Esportazione veloce non riuscita: passo alla registrazione in tempo reale.', 4500);
+    return false;
+  } finally {
+    try { venc && venc.state !== 'closed' && venc.close(); } catch (e) { }
+    try { aenc && aenc.state !== 'closed' && aenc.close(); } catch (e) { }
+    epool.dispose();
+    imgs.forEach(b => b.close && b.close());
+    if (logo && logo.close) logo.close();
+  }
 }
 $('#btnCancel').onclick = () => { cancelFlag = true; };
 $('#btnExport').onclick = async () => {
@@ -1394,7 +1536,7 @@ $('#btnExport').onclick = async () => {
   const p = cur, tl = timeline(p);
   if (!tl.total) { toast('Aggiungi almeno una foto'); return; }
   const mime = pickMime(p.fmt);
-  if (!mime) { toast('Questo browser non supporta la registrazione video. Usa Chrome.', 5000); return; }
+  if (!mime && !(p.fmt === 'auto' && window.Mp4Muxer && typeof VideoEncoder !== 'undefined')) { toast('Questo browser non supporta la creazione video. Usa Chrome.', 5000); return; }
   pause(); resetResult();
   exporting = true; cancelFlag = false;
   $('#btnExport').disabled = true; $('#btnCancel').hidden = false; $('#progWrap').hidden = false;
@@ -1403,6 +1545,11 @@ $('#btnExport').onclick = async () => {
   const epool = makeVideoPool();
   try {
     try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { }
+    if (p.fmt === 'auto') {
+      const r = await exportFast(p, tl, setProg);
+      if (r) return;
+      if (!mime) { setProg(0, 'Questo dispositivo non riesce a creare il video.'); return; }
+    }
     setProg(0, 'Preparazione delle foto…');
     const maxDim = p.res >= 1080 ? 1920 : 1280;
     for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
@@ -1562,7 +1709,7 @@ async function unpackBackup(file) {
     const base = newProject(txt_(p.name || 'Importato', 60));
     return {
       ...base, ...sanitizeStyle(p, base),
-      res: ok_(+p.res, [720, 1080], 720), fmt: ok_(p.fmt, ['auto', 'webm'], 'auto'),
+      res: ok_(+p.res, [720, 1080], 720), fmt: ok_(p.fmt, ['auto', 'rt', 'webm'], 'auto'),
       musicName: txt_(p.musicName, 120), musicVol: num_(p.musicVol, 0, 100, 80),
       end: { on: !!(p.end && p.end.on), title: txt_(p.end && p.end.title, 60), lines: txt_(p.end && p.end.lines, 200), sub: txt_(p.end && p.end.sub, 40), dur: num_(p.end && p.end.dur, 2, 8, 3) },
       created: Date.now(), updated: Date.now(),
