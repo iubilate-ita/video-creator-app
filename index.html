@@ -99,6 +99,16 @@ video#out{width:100%;max-height:60vh;background:#000;border-radius:10px;margin-t
   </div>
   <p class="muted">Crea video promozionali dalle tue foto. Foto, musica e progetti restano <b>solo su questo dispositivo</b>: non vengono caricati su nessun server.</p>
   <div id="plist" class="projects"></div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Backup e trasferimento</h3>
+    <p class="note">I progetti vivono solo in questo browser: se cancelli i dati del sito o cambi dispositivo li perdi. Salva ogni tanto un backup in un file e conservalo (Drive, PC, chiavetta).</p>
+    <div class="row">
+      <button id="btnBackupAll">Salva backup completo</button>
+      <button id="btnImport">Importa da file</button>
+    </div>
+    <input type="file" id="fImport" hidden>
+    <p class="note" id="storageInfo"></p>
+  </div>
 </section>
 
 <!-- EDITOR -->
@@ -134,6 +144,15 @@ video#out{width:100%;max-height:60vh;background:#000;border-radius:10px;margin-t
 
       <!-- STILE -->
       <div class="panel" data-panel="stile" hidden>
+        <h3>Modelli di stile</h3>
+        <p class="note">Un modello ricorda formato, ritmo, transizione, colori, carattere e logo. Le foto e la musica non cambiano.</p>
+        <select id="sTpl" aria-label="Modello"></select>
+        <div class="row" style="margin-top:8px">
+          <button id="btnTplApply">Applica</button>
+          <button id="btnTplSave">Salva stile attuale</button>
+        </div>
+        <button id="btnTplDel" class="ghost danger" style="width:100%;margin-top:6px">Elimina il modello selezionato</button>
+        <hr>
         <h3>Formato video</h3>
         <div class="seg" id="segFormat">
           <button data-v="9:16">Verticale 9:16</button>
@@ -255,23 +274,27 @@ const DB = {
   db: null,
   open() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('videocreator', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('projects', { keyPath: 'id' });
+      const r = indexedDB.open('videocreator', 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('templates')) d.createObjectStore('templates', { keyPath: 'id' });
+      };
       r.onsuccess = () => { this.db = r.result; res(); };
       r.onerror = () => rej(r.error);
     });
   },
-  tx(mode, fn) {
+  tx(store, mode, fn) {
     return new Promise((res, rej) => {
-      const t = this.db.transaction('projects', mode);
-      const out = fn(t.objectStore('projects'));
+      const t = this.db.transaction(store, mode);
+      const out = fn(t.objectStore(store));
       t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined);
       t.onerror = t.onabort = () => rej(t.error);
     });
   },
-  all() { return this.tx('readonly', s => s.getAll()); },
-  put(p) { return this.tx('readwrite', s => s.put(p)); },
-  del(id) { return this.tx('readwrite', s => s.delete(id)); }
+  all(store = 'projects') { return this.tx(store, 'readonly', s => s.getAll()); },
+  put(p, store = 'projects') { return this.tx(store, 'readwrite', s => s.put(p)); },
+  del(id, store = 'projects') { return this.tx(store, 'readwrite', s => s.delete(id)); }
 };
 
 /* ---------- Modello progetto ---------- */
@@ -531,6 +554,7 @@ $('#seek').oninput = e => {
 
 /* ---------- Home ---------- */
 async function renderHome() {
+  updateStorage();
   projects = (await DB.all()).sort((a, b) => b.updated - a.updated);
   const box = $('#plist');
   if (!projects.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">Nessun progetto. Premi «Nuovo progetto» per iniziare.</div>'; return; }
@@ -538,13 +562,14 @@ async function renderHome() {
     <div class="pcard" data-id="${p.id}">
       <div class="cover" data-a="open" ${p.slides[0] ? `style="background-image:url('${thumbURL(p.slides[0])}')"` : ''}>${p.slides[0] ? '' : 'Nessuna foto'}</div>
       <div class="meta" data-a="open"><b>${esc(p.name)}</b><span class="muted">${p.slides.length} foto · ${p.format}</span></div>
-      <div class="btns"><button data-a="dup">Duplica</button><button data-a="del" class="danger">Elimina</button></div>
+      <div class="btns"><button data-a="exp">Backup</button><button data-a="dup">Duplica</button><button data-a="del" class="danger">Elimina</button></div>
     </div>`).join('');
 }
 $('#plist').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = b.closest('.pcard').dataset.id, p = projects.find(x => x.id === id);
   if (b.dataset.a === 'open') openProject(p);
+  if (b.dataset.a === 'exp') { await exportBackup([p], [], slug(p.name) + '.vcp'); return; }
   if (b.dataset.a === 'dup') {
     const c = { ...p, id: uid(), name: p.name + ' (copia)', created: Date.now(), updated: Date.now(), slides: p.slides.map(s => ({ ...s, id: uid() })) };
     await DB.put(c); renderHome(); toast('Progetto duplicato');
@@ -564,7 +589,7 @@ function openProject(p) {
   cur = p; tpos = 0; prevCache.clear(); loading.clear();
   $('#home').hidden = true; $('#editor').hidden = false;
   $('#pname').value = p.name; sizeCanvas(); setAudio(); setLogoBmp();
-  bindStyle(); renderSlides(); showTab('foto'); resetResult(); refresh();
+  bindStyle(); loadTemplates(); renderSlides(); showTab('foto'); resetResult(); refresh();
   window.scrollTo(0, 0);
 }
 async function closeProject() {
@@ -811,6 +836,151 @@ $('#btnShare').onclick = async () => {
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f], title: cur.name }); } catch (e) { }
   } else toast('Condivisione non disponibile: usa «Salva sul dispositivo»');
+};
+
+/* ---------- Pulizia dei dati importati ---------- */
+const ok_ = (v, list, d) => list.includes(v) ? v : d;
+const col_ = (v, d) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : d;
+const num_ = (v, a, b, d) => (v !== null && v !== '' && Number.isFinite(+v)) ? clamp(+v, a, b) : d;
+const txt_ = (v, n) => String(v ?? '').slice(0, n);
+function sanitizeStyle(d, base) {
+  const br = d.brand || {};
+  return {
+    format: ok_(d.format, ['9:16', '16:9'], base.format),
+    defaultDur: num_(d.defaultDur, 1, 10, base.defaultDur),
+    motion: ok_(d.motion, Object.keys(MOTIONS), base.motion),
+    transition: ok_(d.transition, ['fade', 'slide', 'zoom', 'none'], base.transition),
+    td: num_(d.td, 0.2, 1.5, base.td),
+    brand: { c1: col_(br.c1, base.brand.c1), c2: col_(br.c2, base.brand.c2), bg: col_(br.bg, base.brand.bg), font: ok_(br.font, Object.keys(FONTS), 'moderno') },
+    logoName: txt_(d.logoName, 120),
+    logoPos: ok_(d.logoPos, ['tl', 'tr', 'bl', 'br'], 'tr'),
+    logoSize: num_(d.logoSize, 6, 40, base.logoSize)
+  };
+}
+
+/* ---------- Backup e importazione (file .vcp) ---------- */
+// Formato: "VCP1\n" + 4 byte (lunghezza intestazione) + intestazione JSON + dati binari (foto, logo, musica) in sequenza
+const VCP_MAGIC = 'VCP1\n';
+async function packBackup(projs, tpls) {
+  const blobs = [];
+  const ref = b => { if (!b) return null; blobs.push(b); return blobs.length - 1; };
+  const out = {
+    app: 'video-creator', v: 1,
+    projects: projs.map(p => ({ ...p, logo: ref(p.logo), music: ref(p.music), slides: p.slides.map(s => ({ ...s, blob: ref(s.blob) })) })),
+    templates: tpls.map(t => ({ ...t, data: { ...t.data, logo: ref(t.data.logo) } }))
+  };
+  out.blobs = blobs.map(b => ({ size: b.size, type: b.type }));
+  const head = new TextEncoder().encode(JSON.stringify(out));
+  const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length);
+  return new Blob([VCP_MAGIC, len, head, ...blobs], { type: 'application/octet-stream' });
+}
+async function unpackBackup(file) {
+  if (file.size < 10) throw new Error('il file è vuoto');
+  const top = new Uint8Array(await file.slice(0, 9).arrayBuffer());
+  if (new TextDecoder().decode(top.slice(0, 5)) !== VCP_MAGIC) throw new Error('non è un file di backup di Video Creator');
+  const hl = new DataView(top.buffer, 5, 4).getUint32(0);
+  if (hl > 100e6 || 9 + hl > file.size) throw new Error('file danneggiato');
+  let meta;
+  try { meta = JSON.parse(await file.slice(9, 9 + hl).text()); } catch (e) { throw new Error('file danneggiato'); }
+  if (meta.app !== 'video-creator' || !Array.isArray(meta.blobs)) throw new Error('file di backup non valido');
+  let off = 9 + hl;
+  const blobs = meta.blobs.map(b => { const x = file.slice(off, off + b.size, b.type || ''); off += b.size; return x; });
+  if (off > file.size) throw new Error('file incompleto: il backup è stato interrotto?');
+  const get = i => (Number.isInteger(i) && blobs[i]) || null;
+  const projects = (meta.projects || []).map(p => {
+    const base = newProject(txt_(p.name || 'Importato', 60));
+    return {
+      ...base, ...sanitizeStyle(p, base),
+      res: ok_(+p.res, [720, 1080], 720), fmt: ok_(p.fmt, ['auto', 'webm'], 'auto'),
+      musicName: txt_(p.musicName, 120), musicVol: num_(p.musicVol, 0, 100, 80),
+      created: Date.now(), updated: Date.now(),
+      logo: get(p.logo), music: get(p.music),
+      slides: (p.slides || []).map(s => ({
+        id: uid(), blob: get(s.blob), title: txt_(s.title, 80), sub: txt_(s.sub, 40),
+        dur: s.dur ? num_(s.dur, 1, 15, null) : null, motion: ok_(s.motion, ['', ...Object.keys(MOTIONS)], '')
+      })).filter(s => s.blob)
+    };
+  });
+  const templates = (meta.templates || []).map(t => {
+    const base = newProject('x');
+    return { id: uid(), name: txt_(t.name || 'Modello', 50), created: Date.now(), data: { ...sanitizeStyle(t.data || {}, base), logo: get((t.data || {}).logo) } };
+  });
+  return { projects, templates };
+}
+async function exportBackup(projs, tpls, name) {
+  try {
+    toast('Preparo il file di backup…', 60000);
+    const blob = await packBackup(projs, tpls);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    toast(`Backup creato: ${name} (${(blob.size / 1048576).toFixed(1)} MB)`, 4500);
+  } catch (e) { toast('Backup non riuscito: ' + e.message, 5000); }
+}
+$('#btnBackupAll').onclick = async () => {
+  const ps = await DB.all(), ts = await DB.all('templates');
+  if (!ps.length && !ts.length) { toast('Non c\'è ancora nulla da salvare'); return; }
+  await exportBackup(ps, ts, 'video-creator-backup-' + new Date().toISOString().slice(0, 10) + '.vcp');
+};
+$('#btnImport').onclick = () => $('#fImport').click();
+$('#fImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    toast('Importo il backup…', 60000);
+    const { projects: ps, templates: ts } = await unpackBackup(f);
+    if (!ps.length && !ts.length) throw new Error('il file non contiene progetti');
+    for (const p of ps) await DB.put(p);
+    for (const t of ts) await DB.put(t, 'templates');
+    await renderHome();
+    toast(`Importati ${ps.length} progetti e ${ts.length} modelli`, 4000);
+  } catch (err) { toast('Importazione non riuscita: ' + err.message, 6000); }
+};
+async function updateStorage() {
+  try {
+    const e = await navigator.storage.estimate();
+    $('#storageInfo').textContent = `Spazio usato da Video Creator su questo dispositivo: ${(e.usage / 1048576).toFixed(0)} MB` + (e.quota ? ` (disponibili circa ${(e.quota / 1073741824).toFixed(1)} GB)` : '');
+  } catch (err) { $('#storageInfo').textContent = ''; }
+}
+
+/* ---------- Modelli di stile ---------- */
+const B_ = (i, font) => ({ c1: PRESETS[i].c1, c2: PRESETS[i].c2, bg: PRESETS[i].bg, font });
+const BUILTIN_TPL = [
+  { id: 'b:promo',    name: 'Promo veloce (9:16)',      data: { format: '9:16', defaultDur: 2,   motion: 'in',    transition: 'slide', td: 0.4, brand: B_(0, 'impatto'),  logoPos: 'tr', logoSize: 16 } },
+  { id: 'b:social',   name: 'Storia social (9:16)',     data: { format: '9:16', defaultDur: 3,   motion: 'out',   transition: 'zoom',  td: 0.6, brand: B_(1, 'moderno'),  logoPos: 'br', logoSize: 18 } },
+  { id: 'b:elegante', name: 'Elegante e lento (16:9)',  data: { format: '16:9', defaultDur: 4.5, motion: 'right', transition: 'fade',  td: 1.0, brand: B_(2, 'elegante'), logoPos: 'br', logoSize: 12 } },
+  { id: 'b:minimal',  name: 'Minimal (16:9)',           data: { format: '16:9', defaultDur: 3.5, motion: 'left',  transition: 'fade',  td: 0.8, brand: B_(4, 'leggero'),  logoPos: 'tl', logoSize: 12 } }
+];
+let userTpls = [];
+const findTpl = id => BUILTIN_TPL.find(t => t.id === id) || userTpls.find(t => t.id === id);
+async function loadTemplates(selectId) {
+  userTpls = (await DB.all('templates')).sort((a, b) => b.created - a.created);
+  const opt = t => `<option value="${t.id}">${esc(t.name)}</option>`;
+  $('#sTpl').innerHTML = `<optgroup label="Predefiniti">${BUILTIN_TPL.map(opt).join('')}</optgroup>` +
+    (userTpls.length ? `<optgroup label="I miei modelli">${userTpls.map(opt).join('')}</optgroup>` : '');
+  if (selectId) $('#sTpl').value = selectId;
+}
+$('#btnTplApply').onclick = async () => {
+  const t = findTpl($('#sTpl').value); if (!t) return;
+  if (!confirm(`Applicare il modello «${t.name}»? Cambia formato, ritmo, colori e carattere. Le foto e la musica restano; le durate e i movimenti personalizzati delle singole foto vengono azzerati.`)) return;
+  const d = t.data;
+  Object.assign(cur, { format: d.format, defaultDur: d.defaultDur, motion: d.motion, transition: d.transition, td: d.td, brand: { ...d.brand }, logoPos: d.logoPos, logoSize: d.logoSize });
+  if ('logo' in d) { cur.logo = d.logo || null; cur.logoName = d.logo ? (d.logoName || 'logo') : ''; await setLogoBmp(); }
+  cur.slides.forEach(s => { s.dur = null; s.motion = ''; });
+  sizeCanvas(); bindStyle(); renderSlides(); touch(); toast('Modello applicato');
+};
+$('#btnTplSave').onclick = async () => {
+  const name = prompt('Nome del modello:', cur.name); if (name === null || !name.trim()) return;
+  const t = {
+    id: uid(), name: name.trim().slice(0, 50), created: Date.now(),
+    data: { format: cur.format, defaultDur: cur.defaultDur, motion: cur.motion, transition: cur.transition, td: cur.td, brand: { ...cur.brand }, logo: cur.logo, logoName: cur.logoName, logoPos: cur.logoPos, logoSize: cur.logoSize }
+  };
+  await DB.put(t, 'templates'); await loadTemplates(t.id); toast('Modello salvato');
+};
+$('#btnTplDel').onclick = async () => {
+  const id = $('#sTpl').value, t = findTpl(id); if (!t) return;
+  if (id.startsWith('b:')) { toast('I modelli predefiniti non si possono eliminare'); return; }
+  if (!confirm(`Eliminare il modello «${t.name}»?`)) return;
+  await DB.del(id, 'templates'); await loadTemplates(); toast('Modello eliminato');
 };
 
 /* ---------- Avvio ---------- */
