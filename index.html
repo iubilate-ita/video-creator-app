@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.6</title>
+<title>Video Creator 1.6.1</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -326,6 +326,13 @@ details.more .opts label{margin:4px 0 0}
   </div>
 </section>
 </div>
+<div id="dlgModal" class="modal" hidden style="z-index:40">
+  <form class="mbox" id="dlgForm" style="max-width:420px">
+    <p id="dlgMsg" style="margin:0 0 10px;font-weight:700"></p>
+    <input id="dlgInput" type="text" maxlength="60" autocomplete="off" style="width:100%">
+    <div class="row" style="margin-top:12px"><button type="button" id="dlgNo">Annulla</button><button type="submit" id="dlgYes" class="primary">OK</button></div>
+  </form>
+</div>
 <div id="frameModal" class="modal" hidden>
   <div class="mbox">
     <h3>Inquadratura</h3>
@@ -350,8 +357,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.6';
-const APP_NOTE = '5 caratteri nuovi incorporati, 4 nuovi modelli di stile, guida rapida in app';
+const APP_VERSION = '1.6.1';
+const APP_NOTE = 'corretto «Nuovo progetto» su smartphone: finestre di dialogo integrate nell\'app';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -365,6 +372,20 @@ function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms);
 }
+
+/* ---------- Finestre di dialogo dell'app (al posto di prompt/confirm, che su alcuni telefoni non funzionano) ---------- */
+function askDialog(msg, value, isText) {
+  return new Promise(res => {
+    const m = $('#dlgModal'), inp = $('#dlgInput');
+    $('#dlgMsg').textContent = msg; inp.hidden = !isText; inp.value = value || '';
+    m.hidden = false; if (isText) setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const done = v => { m.hidden = true; $('#dlgForm').onsubmit = null; $('#dlgNo').onclick = null; res(v); };
+    $('#dlgForm').onsubmit = e => { e.preventDefault(); done(isText ? inp.value : true); };
+    $('#dlgNo').onclick = () => done(isText ? null : false);
+  });
+}
+const askText = (msg, value) => askDialog(msg, value, true);
+const askConfirm = msg => askDialog(msg, '', false);
 
 /* ---------- Database locale (IndexedDB) ---------- */
 const DB = {
@@ -979,14 +1000,15 @@ $('#plist').onclick = async e => {
     const c = { ...p, id: uid(), name: p.name + ' (copia)', created: Date.now(), updated: Date.now(), slides: p.slides.map(s => ({ ...s, id: uid() })) };
     await DB.put(c); renderHome(); toast('Progetto duplicato');
   }
-  if (b.dataset.a === 'del' && confirm(`Eliminare «${p.name}» e tutte le sue foto da questo dispositivo?`)) {
+  if (b.dataset.a === 'del' && await askConfirm(`Eliminare «${p.name}» e tutte le sue foto da questo dispositivo?`)) {
     p.slides.forEach(s => { if (thumbs.has(s.id)) { URL.revokeObjectURL(thumbs.get(s.id)); thumbs.delete(s.id); } });
     await DB.del(id); renderHome();
   }
 };
 $('#btnNew').onclick = async () => {
-  const name = prompt('Nome del progetto:', 'Nuovo video'); if (name === null) return;
-  const p = newProject(name.trim() || 'Nuovo video'); await DB.put(p); openProject(p);
+  const name = await askText('Nome del progetto:', 'Nuovo video'); if (name === null) return;
+  try { const p = newProject(name.trim() || 'Nuovo video'); await DB.put(p); openProject(p); }
+  catch (err) { console.error(err); toast('Non riesco a creare il progetto: ' + (err && err.message || err), 8000); }
 };
 
 /* ---------- Editor ---------- */
@@ -1122,7 +1144,7 @@ $('#slides').addEventListener('input', e => {
   if (k === 'filter') dropPrev(s.id);
   touch();
 });
-$('#slides').addEventListener('click', e => {
+$('#slides').addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = b.closest('.card').dataset.id, i = cur.slides.findIndex(x => x.id === id), s = cur.slides[i];
   const seekTo = () => { const tl = timeline(cur); pause(); tpos = tl.items[i].start + Math.min(1.2, tl.items[i].dur * 0.6); };
@@ -1138,7 +1160,7 @@ $('#slides').addEventListener('click', e => {
   if (b.dataset.a === 'up' && i > 0) [cur.slides[i - 1], cur.slides[i]] = [cur.slides[i], cur.slides[i - 1]];
   if (b.dataset.a === 'down' && i < cur.slides.length - 1) [cur.slides[i + 1], cur.slides[i]] = [cur.slides[i], cur.slides[i + 1]];
   if (b.dataset.a === 'del') {
-    if (!confirm('Eliminare questo elemento dal progetto?')) return;
+    if (!await askConfirm('Eliminare questo elemento dal progetto?')) return;
     cur.slides.splice(i, 1); dropPrev(id); vpool.drop(id);
     if (thumbs.has(id)) { URL.revokeObjectURL(thumbs.get(id)); thumbs.delete(id); }
   }
@@ -1828,7 +1850,7 @@ async function loadTemplates(selectId) {
 }
 $('#btnTplApply').onclick = async () => {
   const t = findTpl($('#sTpl').value); if (!t) return;
-  if (!confirm(`Applicare il modello «${t.name}»? Cambia formato, ritmo, colori e carattere. Le foto e la musica restano; le durate e i movimenti personalizzati delle singole foto vengono azzerati.`)) return;
+  if (!await askConfirm(`Applicare il modello «${t.name}»? Cambia formato, ritmo, colori e carattere. Le foto e la musica restano; le durate e i movimenti personalizzati delle singole foto vengono azzerati.`)) return;
   const d = t.data;
   Object.assign(cur, { format: d.format, defaultDur: d.defaultDur, motion: d.motion, transition: d.transition, td: d.td, brand: { ...d.brand }, filter: d.filter || 'none', textPos: d.textPos || 'bottom', logoPos: d.logoPos, logoSize: d.logoSize });
   prevCache.clear(); loading.clear();
@@ -1837,7 +1859,7 @@ $('#btnTplApply').onclick = async () => {
   sizeCanvas(); bindStyle(); renderSlides(); touch(); toast('Modello applicato');
 };
 $('#btnTplSave').onclick = async () => {
-  const name = prompt('Nome del modello:', cur.name); if (name === null || !name.trim()) return;
+  const name = await askText('Nome del modello:', cur.name); if (name === null || !name.trim()) return;
   const t = {
     id: uid(), name: name.trim().slice(0, 50), created: Date.now(),
     data: { format: cur.format, defaultDur: cur.defaultDur, motion: cur.motion, transition: cur.transition, td: cur.td, brand: { ...cur.brand }, filter: cur.filter, textPos: cur.textPos, logo: cur.logo, logoName: cur.logoName, logoPos: cur.logoPos, logoSize: cur.logoSize }
@@ -1847,7 +1869,7 @@ $('#btnTplSave').onclick = async () => {
 $('#btnTplDel').onclick = async () => {
   const id = $('#sTpl').value, t = findTpl(id); if (!t) return;
   if (id.startsWith('b:')) { toast('I modelli predefiniti non si possono eliminare'); return; }
-  if (!confirm(`Eliminare il modello «${t.name}»?`)) return;
+  if (!await askConfirm(`Eliminare il modello «${t.name}»?`)) return;
   await DB.del(id, 'templates'); await loadTemplates(); toast('Modello eliminato');
 };
 
@@ -1859,6 +1881,8 @@ $('#btnInstall').onclick = async () => { if (!deferredInstall) return; deferredI
 window.addEventListener('appinstalled', () => $('#btnInstall').hidden = true);
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
 window.addEventListener('pagehide', () => { flushSave(); });
+window.addEventListener('error', e => { try { toast('Errore: ' + (e.message || 'sconosciuto'), 7000); } catch (x) { } });
+window.addEventListener('unhandledrejection', e => { try { toast('Errore: ' + ((e.reason && e.reason.message) || e.reason || 'sconosciuto'), 7000); } catch (x) { } });
 
 (async () => {
   try { await DB.open(); } catch (e) { $('#plist').innerHTML = '<div class="empty" style="grid-column:1/-1">Il browser non permette il salvataggio locale (navigazione privata?). Apri l\'app in una finestra normale.</div>'; return; }
