@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.7</title>
+<title>Video Creator 1.8</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -131,7 +131,7 @@ details.more .opts label{margin:4px 0 0}
   </details>
   <details class="panel" style="margin-top:18px" id="syncPanel">
     <summary style="cursor:pointer;font-weight:700">Sincronizzazione tra dispositivi <span id="syncBadge" class="muted"></span></summary>
-    <p class="note">I progetti si allineano da soli tra PC e telefono usando un <b>tuo repository GitHub privato</b>. Prima di partire vengono <b>cifrati</b> con la tua frase segreta: su GitHub restano file illeggibili. Foto, token e frase non vanno a nessun altro. Non sincronizza i modelli di stile propri.</p>
+    <p class="note">I progetti si allineano da soli tra PC e telefono usando un <b>tuo repository GitHub privato</b>. Prima di partire vengono <b>cifrati</b> con la tua frase segreta: su GitHub restano file illeggibili. Foto, token e frase non vanno a nessun altro. Si sincronizzano anche i modelli di stile che salvi.</p>
     <div id="syncSetup">
       <details class="more"><summary>Come si prepara (una volta sola)</summary>
         <ol class="note" style="padding-left:20px;line-height:1.6">
@@ -322,6 +322,17 @@ details.more .opts label{margin:4px 0 0}
         <label class="chk"><input type="checkbox" id="duckOn"> Abbassa la musica mentre parla la voce</label>
         <label>Musica sotto la voce: <b id="lblDuck"></b>%</label>
         <input type="range" id="rDuck" min="0" max="100">
+        <hr>
+        <h3>Sottotitoli</h3>
+        <p class="note">Scrivi o incolla il testo che si sente (o che vuoi mostrare). L'app lo divide in frasi brevi e le distribuisce nel tempo: sulla durata della voce, se l'hai registrata, altrimenti su tutto il video. Poi puoi correggere ogni frase e i suoi tempi.</p>
+        <label class="chk"><input type="checkbox" id="subOn"> Mostra i sottotitoli nel video</label>
+        <textarea id="subText" maxlength="4000" placeholder="Una frase per riga, oppure un testo unico." style="min-height:90px"></textarea>
+        <div class="row" style="margin-top:8px">
+          <select id="subPos" aria-label="Posizione dei sottotitoli"><option value="bottom">In basso</option><option value="center">Al centro</option><option value="top">In alto</option></select>
+          <button id="btnSubGen" class="primary">Crea i sottotitoli dal testo</button>
+        </div>
+        <div id="subList"></div>
+        <p class="note" id="subInfo"></p>
       </div>
 
       <!-- ESPORTA -->
@@ -385,8 +396,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.7';
-const APP_NOTE = 'sincronizzazione automatica e cifrata tra i tuoi dispositivi';
+const APP_VERSION = '1.8';
+const APP_NOTE = 'sottotitoli da testo, anteprima più fluida, sincronizzazione dei modelli di stile';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -502,6 +513,7 @@ const newProject = name => ({
   voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35,
   filter: 'none', textPos: 'bottom',
   end: { on: false, title: '', lines: '', sub: '', dur: 3 },
+  sub: { on: false, text: '', pos: 'bottom', cues: [] },
   slides: []
 });
 // Rende compatibili i progetti creati con versioni precedenti
@@ -509,6 +521,8 @@ function normalizeProject(p) {
   if (!FILTERS[p.filter]) p.filter = 'none';
   if (!TEXTPOS.includes(p.textPos)) p.textPos = 'bottom';
   p.end = { on: false, title: '', lines: '', sub: '', dur: 3, ...(p.end || {}) };
+  p.sub = { on: false, text: '', pos: 'bottom', cues: [], ...(p.sub || {}) };
+  if (!Array.isArray(p.sub.cues)) p.sub.cues = [];
   const AD = { musicStart: 0, bpm: 0, voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35 };
   for (const [k, v] of Object.entries(AD)) if (p[k] === undefined) p[k] = v;
   return p;
@@ -783,6 +797,49 @@ function frame(ctx, p, tl, t, W, H, getImg, logo) {
     const y = p.logoPos.startsWith('t') ? mg : H - lh - mg;
     ctx.globalAlpha = 0.95; ctx.drawImage(logo, x, y, lw, lh); ctx.globalAlpha = 1;
   }
+  drawSubs(ctx, p, t, W, H);
+}
+
+// Sottotitoli: una striscia scura con il testo, nell'intervallo di tempo di ogni frase
+function drawSubs(ctx, p, t, W, H) {
+  const sb = p.sub; if (!sb || !sb.on || !sb.cues || !sb.cues.length) return;
+  const c = sb.cues.find(c => t >= c.a && t < c.b); if (!c || !c.t) return;
+  const m = Math.min(W, H), fs = m * 0.052;
+  ctx.save(); ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = fontStr(p.brand.font, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = wrapText(ctx, c.t, W * 0.84, 3), lh = fs * 1.25, bh = lines.length * lh + fs * 0.7;
+  const bw = Math.min(W * 0.92, Math.max(...lines.map(l => ctx.measureText(l).width)) + fs * 1.2);
+  const cy = sb.pos === 'top' ? H * 0.14 + bh / 2 : sb.pos === 'center' ? H / 2 : H * 0.84 - bh / 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  const x = (W - bw) / 2, y = cy - bh / 2, r = fs * 0.4;
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + bw, y, x + bw, y + bh, r); ctx.arcTo(x + bw, y + bh, x, y + bh, r); ctx.arcTo(x, y + bh, x, y, r); ctx.arcTo(x, y, x + bw, y, r); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + fs * 0.35 + lh * (i + 0.5)));
+  ctx.restore();
+}
+// Divide il testo in frasi brevi e le distribuisce nel tempo in proporzione alla lunghezza
+function makeCues(text, t0, t1) {
+  const parts = [];
+  for (const line of String(text || '').split(/\n+/)) {
+    const L = line.trim(); if (!L) continue;
+    const sents = L.match(/[^.!?…;:]+[.!?…;:]*/g) || [L];
+    for (let sn of sents) {
+      sn = sn.trim(); if (!sn) continue;
+      if (sn.length <= 46) { parts.push(sn); continue; }
+      for (const pc of sn.split(/(?<=,)\s+/)) {   // frasi lunghe: prima alle virgole, poi a gruppi di parole
+        if (pc.length <= 46) { parts.push(pc); continue; }
+        let cur_ = '';
+        for (const w of pc.split(/\s+/)) {
+          if (cur_ && (cur_ + ' ' + w).length > 40) { parts.push(cur_); cur_ = w; } else cur_ = cur_ ? cur_ + ' ' + w : w;
+        }
+        if (cur_) parts.push(cur_);
+      }
+    }
+  }
+  const items = parts.slice(0, 200); if (!items.length) return [];
+  const wts = items.map(x => x.length + 10), sum = wts.reduce((a, b) => a + b, 0), span = Math.max(1, t1 - t0);
+  let a = t0;
+  return items.map((tx, i) => { const d = span * wts[i] / sum, c = { a: Math.round(a * 10) / 10, b: Math.round((a + d) * 10) / 10, t: tx.slice(0, 120) }; a += d; return c; });
 }
 
 /* ---------- Stato dell'app ---------- */
@@ -794,6 +851,7 @@ const thumbs = new Map();       // id foto -> objectURL miniatura
 let logoBmp = null;
 let tpos = 0, playing = false, clock0 = 0, raf = 0, audioEl = null, audioURL = null;
 let exporting = false;
+const perf = { short: 480, n: 0, last: 0, sum: 0, info: 0 };   // qualità dell'anteprima: si abbassa da sola se il dispositivo è lento
 const cv = $('#cv'), cx = cv.getContext('2d');
 
 // Gestisce gli elementi <video> delle clip: li crea solo quando servono (poco prima che inizino) e li libera dopo
@@ -868,7 +926,7 @@ async function setLogoBmp() {
   refresh();
 }
 function sizeCanvas() {
-  const d = dimsOf(cur, 480); cv.width = d.w; cv.height = d.h;
+  const d = dimsOf(cur, perf.short); cv.width = d.w; cv.height = d.h;
 }
 function refresh() {
   if (!cur) return;
@@ -878,6 +936,8 @@ function refresh() {
   frame(cx, cur, tl, tpos, cv.width, cv.height, getPrev, logoBmp);
   $('#seek').value = tl.total ? Math.round(tpos / tl.total * 1000) : 0;
   $('#tlabel').textContent = fmtT(tpos) + ' / ' + fmtT(tl.total);
+  if (playing && performance.now() - perf.info < 500) return;
+  perf.info = performance.now();
   $('#expInfo').textContent = tl.items.length
     ? `${cur.slides.filter(x => x.kind !== 'video').length} foto${cur.slides.some(x => x.kind === 'video') ? ' + ' + cur.slides.filter(x => x.kind === 'video').length + ' clip' : ''}${cur.end.on ? ' + scheda finale' : ''} · durata ${fmtT(tl.total)} (${tl.total.toFixed(1)} s) · ${cur.format}`
     : 'Aggiungi almeno una foto per creare il video.';
@@ -897,7 +957,7 @@ async function flushSave() { clearTimeout(saveT); if (cur) { try { await DB.put(
 
 /* ---------- Annulla / ripeti ---------- */
 // Si salvano "istantanee" del progetto (le foto non vengono copiate: si tengono solo i riferimenti)
-const cloneState = p => ({ ...p, brand: { ...p.brand }, end: { ...p.end },
+const cloneState = p => ({ ...p, brand: { ...p.brand }, end: { ...p.end }, sub: { ...p.sub, cues: (p.sub && p.sub.cues || []).map(c => ({ ...c })) },
   slides: p.slides.map(sl => ({ ...sl, ...(sl.texts ? { texts: sl.texts.map(t => ({ ...t })) } : {}) })) });
 const sigOf = p => JSON.stringify(p, (k, v) => k === 'updated' ? undefined : (v instanceof Blob ? 'B' + v.size : v));
 const Hs = { stack: [], idx: -1, sig: '', timer: 0, busy: false };
@@ -985,7 +1045,7 @@ function audioTick() {
 function play() {
   const tl = timeline(cur); if (!tl.total) return;
   if (tpos >= tl.total - 0.05) tpos = 0;
-  playing = true; clock0 = performance.now() - tpos * 1000;
+  playing = true; clock0 = performance.now() - tpos * 1000; perf.last = 0; perf.n = 0; perf.sum = 0; prefetch(tl, tpos);
   $('#btnPlay').textContent = '⏸';
   if (audioEl) { audioEl.currentTime = ((cur.musicStart || 0) + tpos) % (audioEl.duration || 1e9); audioEl.play().catch(() => { }); }
   audioTick();
@@ -998,10 +1058,19 @@ function pause() {
   if (recState) stopRec();
   if (cur) vpool.sync(timeline(cur), tpos, false);
 }
+// Carica in anticipo le foto delle prossime schede, così non compaiono in ritardo
+function prefetch(tl, t) {
+  const i = tl.items.findIndex(it => t < it.start + it.dur); if (i < 0) return;
+  for (let k = i; k < Math.min(tl.items.length, i + 3); k++) { const s = tl.items[k].s; if (!s.end && s.kind !== 'video') getPrev(s); }
+}
 function loop() {
-  const tl = timeline(cur);
-  tpos = (performance.now() - clock0) / 1000;
+  const tl = timeline(cur), now = performance.now();
+  tpos = (now - clock0) / 1000;
   if (tpos >= tl.total) { tpos = tl.total; refresh(); pause(); return; }
+  prefetch(tl, tpos);
+  // se i fotogrammi arrivano troppo lenti, l'anteprima usa una risoluzione più bassa (il video esportato resta alla qualità scelta)
+  if (perf.last) { perf.sum += now - perf.last; perf.n++; if (perf.n >= 45) { if (perf.sum / perf.n > 42 && perf.short > 270) { perf.short = perf.short > 360 ? 360 : 270; sizeCanvas(); } perf.n = 0; perf.sum = 0; } }
+  perf.last = now;
   audioTick();
   refresh(); raf = requestAnimationFrame(loop);
 }
@@ -1212,7 +1281,7 @@ function bindStyle() {
   $('#rTd').value = cur.td; $('#lblTd').textContent = cur.td;
   $('#cAcc').value = cur.brand.c1; $('#cTxt').value = cur.brand.c2; $('#cBg').value = cur.brand.bg;
   $('#sFont').innerHTML = Object.entries(FONTS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
-  $('#sFont').value = cur.brand.font;
+  $('#sFont').value = cur.brand.font; bindSubs();
   $('#sLogoPos').value = cur.logoPos; $('#rLogo').value = cur.logoSize; $('#lblLogo').textContent = cur.logoSize;
   $('#logoName').textContent = cur.logo ? 'Logo: ' + cur.logoName : 'Nessun logo.';
   $('#musicName').textContent = cur.music ? 'Musica: ' + cur.musicName : 'Nessuna musica.';
@@ -1454,6 +1523,34 @@ $('#btnFdone').onclick = () => { fs_ = null; vpool.pin = null; $('#frameModal').
 $('#sFilter').innerHTML = Object.entries(FILTERS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
 $('#sFilter').onchange = e => { cur.filter = e.target.value; prevCache.clear(); loading.clear(); touch(); };
 $('#sTextPos').onchange = e => { cur.textPos = e.target.value; touch(); };
+function renderCues() {
+  const c = cur.sub.cues;
+  $('#subList').innerHTML = c.map((q, i) => `<div class="small-row" data-i="${i}"><input type="number" data-k="a" min="0" step="0.1" value="${q.a}" aria-label="Inizio"><input type="number" data-k="b" min="0" step="0.1" value="${q.b}" aria-label="Fine"><input type="text" data-k="t" maxlength="120" value="${esc(q.t)}" aria-label="Testo"><button data-a="sdel" aria-label="Elimina frase" class="danger">✕</button></div>`).join('');
+  $('#subInfo').textContent = c.length ? `${c.length} frasi. Inizio e fine sono in secondi.` : 'Nessun sottotitolo: scrivi il testo e premi «Crea i sottotitoli dal testo».';
+}
+function bindSubs() {
+  $('#subOn').checked = !!cur.sub.on; $('#subText').value = cur.sub.text || ''; $('#subPos').value = cur.sub.pos || 'bottom'; renderCues();
+}
+$('#subOn').onchange = e => { cur.sub.on = e.target.checked; touch(); };
+$('#subText').oninput = e => { cur.sub.text = e.target.value; touch(); };
+$('#subPos').onchange = e => { cur.sub.pos = e.target.value; touch(); };
+$('#btnSubGen').onclick = async () => {
+  const txt = cur.sub.text.trim(); if (!txt) { toast('Scrivi prima il testo dei sottotitoli'); return; }
+  if (cur.sub.cues.length && !await askConfirm('Rifare i sottotitoli? Le correzioni fatte alle frasi attuali andranno perse.')) return;
+  const tl = timeline(cur); if (!tl.total) { toast('Aggiungi almeno una foto'); return; }
+  const a = cur.voice ? clamp(cur.voiceOffset || 0, 0, tl.total) : 0, b = cur.voice ? clamp(a + (cur.voiceDur || 0), a + 1, tl.total) : tl.total;
+  cur.sub.cues = makeCues(cur.sub.text, a, b); cur.sub.on = true; $('#subOn').checked = true; renderCues(); touch();
+  toast(`Creati ${cur.sub.cues.length} sottotitoli`);
+};
+$('#subList').addEventListener('input', e => {
+  const row = e.target.closest('[data-i]'); if (!row) return; const q = cur.sub.cues[+row.dataset.i], k = e.target.dataset.k; if (!q || !k) return;
+  if (k === 't') q.t = e.target.value; else { const v = parseFloat(e.target.value); if (Number.isFinite(v)) q[k] = Math.max(0, v); }
+  touch();
+});
+$('#subList').addEventListener('click', e => {
+  const b = e.target.closest('[data-a=sdel]'); if (!b) return;
+  cur.sub.cues.splice(+b.closest('[data-i]').dataset.i, 1); renderCues(); touch();
+});
 const endSync = () => { $('#endFields').style.opacity = cur.end.on ? 1 : 0.45; };
 $('#endOn').onchange = e => { cur.end.on = e.target.checked; endSync(); touch(); };
 $('#endTitle').oninput = e => { cur.end.title = e.target.value; touch(); };
@@ -1805,6 +1902,10 @@ async function unpackBackup(file, opts = {}) {
       voiceVol: num_(p.voiceVol, 0, 100, 100), voiceOffset: num_(p.voiceOffset, 0, 3600, 0),
       duckOn: p.duckOn !== false, duckLevel: num_(p.duckLevel, 0, 100, 35),
       musicStart: num_(p.musicStart, 0, 3600, 0), bpm: num_(p.bpm, 0, 220, 0),
+      sub: {
+        on: !!(p.sub && p.sub.on), text: txt_(p.sub && p.sub.text, 4000), pos: ok_(p.sub && p.sub.pos, ['bottom', 'center', 'top'], 'bottom'),
+        cues: ((p.sub && Array.isArray(p.sub.cues)) ? p.sub.cues : []).slice(0, 200).map(c => ({ a: num_(c.a, 0, 36000, 0), b: num_(c.b, 0, 36000, 0), t: txt_(c.t, 120) }))
+      },
       slides: (p.slides || []).map(s => {
         const o = {
           id: uid(), blob: get(s.blob), title: txt_(s.title, 80), sub: txt_(s.sub, 40),
@@ -1826,6 +1927,7 @@ async function unpackBackup(file, opts = {}) {
     const base = newProject('x');
     return { id: uid(), name: txt_(t.name || 'Modello', 50), created: Date.now(), data: { ...sanitizeStyle(t.data || {}, base), logo: get((t.data || {}).logo) } };
   });
+  if (opts.keep) templates.forEach((t, i) => { const m = (meta.templates || [])[i] || {}; if (/^[\w-]{4,40}$/.test(m.id || '')) t.id = m.id; t.created = +m.created || t.created; });
   return { projects, templates };
 }
 async function exportBackup(projs, tpls, name) {
@@ -1900,13 +2002,13 @@ $('#btnTplSave').onclick = async () => {
     id: uid(), name: name.trim().slice(0, 50), created: Date.now(),
     data: { format: cur.format, defaultDur: cur.defaultDur, motion: cur.motion, transition: cur.transition, td: cur.td, brand: { ...cur.brand }, filter: cur.filter, textPos: cur.textPos, logo: cur.logo, logoName: cur.logoName, logoPos: cur.logoPos, logoSize: cur.logoSize }
   };
-  await DB.put(t, 'templates'); await loadTemplates(t.id); toast('Modello salvato');
+  await DB.put(t, 'templates'); await loadTemplates(t.id); toast('Modello salvato'); syncSoon(2000);
 };
 $('#btnTplDel').onclick = async () => {
   const id = $('#sTpl').value, t = findTpl(id); if (!t) return;
   if (id.startsWith('b:')) { toast('I modelli predefiniti non si possono eliminare'); return; }
   if (!await askConfirm(`Eliminare il modello «${t.name}»?`)) return;
-  await DB.del(id, 'templates'); await loadTemplates(); toast('Modello eliminato');
+  await DB.del(id, 'templates'); if (sync.cfg) { tombAdd('t_' + id); syncSoon(2000); } await loadTemplates(); toast('Modello eliminato');
 };
 
 /* ---------- Avvio ---------- */
@@ -1999,20 +2101,22 @@ async function syncKey() {
   sync.key = key; sync.keyFor = id; return key;
 }
 const projSize = p => (p.slides || []).reduce((a, s) => a + ((s.blob && s.blob.size) || 0) + ((s.thumb && s.thumb.size) || 0), 0) + ((p.music && p.music.size) || 0) + ((p.voice && p.voice.size) || 0) + ((p.logo && p.logo.size) || 0);
-async function syncPush(key, man, p) {
-  const pack = await packBackup([p], []);
-  const n = Math.max(1, Math.ceil(pack.size / SYNC_CHUNK));
-  const old = man.projects[p.id], sh = [];
+async function syncUpload(key, name, pack, old) {
+  const n = Math.max(1, Math.ceil(pack.size / SYNC_CHUNK)), sh = [];
   for (let i = 0; i < n; i++) {
     const raw = await pack.slice(i * SYNC_CHUNK, (i + 1) * SYNC_CHUNK).arrayBuffer();
     const enc = await encBytes(key, raw);
-    sh.push(await ghPut(`d/${p.id}.${i}.bin`, enc, old && old.sh && old.sh[i]));
+    sh.push(await ghPut(`d/${name}.${i}.bin`, enc, old && old.sh && old.sh[i]));
   }
-  if (old && !old.del) for (let i = n; i < (old.n || 0); i++) await ghDel(`d/${p.id}.${i}.bin`, old.sh && old.sh[i]);
-  man.projects[p.id] = { u: p.updated, rev: ((old && old.rev) || 0) + 1, n, sh };
+  if (old && !old.del) for (let i = n; i < (old.n || 0); i++) await ghDel(`d/${name}.${i}.bin`, old.sh && old.sh[i]);
+  return { n, sh };
+}
+async function syncPush(key, man, p) {
+  const old = man.projects[p.id], up = await syncUpload(key, p.id, await packBackup([p], []), old);
+  man.projects[p.id] = { u: p.updated, rev: ((old && old.rev) || 0) + 1, ...up };
   return man.projects[p.id].rev;
 }
-async function syncPullFile(key, id, R) {
+async function syncPullFile(key, id, R) {   // id = nome del file (progetto o t_modello)
   const parts = [];
   for (let i = 0; i < R.n; i++) parts.push(await decBytes(key, await ghGetRaw(`d/${id}.${i}.bin`)));
   return new Blob(parts);
@@ -2025,7 +2129,7 @@ async function syncPass(report) {
   c.base = c.base || {};
   const tomb = tombs(), lm = new Map((await DB.all()).map(p => [p.id, p]));
   let dirty = false;
-  for (const id of new Set([...lm.keys(), ...Object.keys(man.projects), ...Object.keys(tomb)])) {
+  for (const id of new Set([...lm.keys(), ...Object.keys(man.projects), ...Object.keys(tomb).filter(k => !k.startsWith('t_'))])) {
     const L = lm.get(id), R = man.projects[id], T = tomb[id], open = cur && cur.id === id;
     const bb = c.base[id], b = (bb && typeof bb === 'object') ? bb : null;   // ultimo stato sincronizzato: { u: modifica locale, rev: revisione remota }
     const push = async () => { const rev = await syncPush(key, man, L); c.base[id] = { u: L.updated, rev }; report.up++; dirty = true; };
@@ -2066,6 +2170,27 @@ async function syncPass(report) {
     }
     delete tomb[id]; if (gone) delete c.base[id];
   }
+  // modelli di stile: non si modificano mai, quindi basta inviare i nuovi, ricevere quelli mancanti e propagare le eliminazioni
+  man.tpls = man.tpls || {};
+  const lt = new Map((await DB.all('templates')).map(t => [t.id, t]));
+  const tids = new Set([...lt.keys(), ...Object.keys(man.tpls), ...Object.keys(tomb).filter(k => k.startsWith('t_')).map(k => k.slice(2))]);
+  for (const id of tids) {
+    const L = lt.get(id), R = man.tpls[id], T = tomb['t_' + id], name = 't_' + id;
+    if (L) {
+      delete tomb['t_' + id];
+      if (!R) { const up = await syncUpload(key, name, await packBackup([], [L]), null); man.tpls[id] = { rev: 1, ...up }; dirty = true; report.tpl++; }
+      else if (R.del) { await DB.del(id, 'templates'); report.tpl++; }
+      continue;
+    }
+    if (R && !R.del) {
+      if (T) { for (let i = 0; i < (R.n || 0); i++) await ghDel(`d/${name}.${i}.bin`, R.sh && R.sh[i]); man.tpls[id] = { rev: (R.rev || 0) + 1, del: true, n: 0, sh: [] }; dirty = true; }
+      else {
+        const t = (await unpackBackup(await syncPullFile(key, name, R), { keep: true })).templates[0];
+        if (t) { await DB.put(t, 'templates'); report.tpl++; }
+      }
+    }
+    delete tomb['t_' + id];
+  }
   if (dirty) {
     const enc = await encBytes(key, u8(JSON.stringify(man)));
     await ghPut('manifest.bin', enc, mf && mf.sha, { strict: true });
@@ -2081,7 +2206,7 @@ async function syncNow(manual) {
   if (!sync.cfg || sync.busy || exporting) return;
   if (!navigator.onLine) { if (manual) setSyncUI('Nessuna connessione: riprovo appena torna internet.', true); return; }
   sync.busy = true; setSyncUI('Sincronizzazione in corso…');
-  const report = { up: 0, down: 0, conflict: 0, removed: 0, skipped: [] };
+  const report = { up: 0, down: 0, conflict: 0, removed: 0, tpl: 0, skipped: [] };
   try {
     if (cur) { clearTimeout(saveT); try { await DB.put(cur); } catch (e) { } }
     for (let a = 0; ; a++) {
@@ -2090,10 +2215,11 @@ async function syncNow(manual) {
     sync.cfg.last = Date.now(); syncSave();
     const parts = [];
     if (report.up) parts.push(`${report.up} inviati`); if (report.down) parts.push(`${report.down} ricevuti`);
-    if (report.removed) parts.push(`${report.removed} eliminati`); if (report.conflict) parts.push(`${report.conflict} in conflitto (copia salvata)`);
+    if (report.tpl) parts.push(`${report.tpl} modelli`); if (report.removed) parts.push(`${report.removed} eliminati`); if (report.conflict) parts.push(`${report.conflict} in conflitto (copia salvata)`);
     if (report.skipped.length) parts.push(`troppo grandi: ${report.skipped.join(', ')}`);
     sync.busy = false;
     setSyncUI('Sincronizzato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + (parts.length ? ' · ' + parts.join(', ') : ' · tutto aggiornato'));
+    if (report.tpl) loadTemplates();
     if (report.down || report.removed || report.conflict) { if (!$('#home').hidden) renderHome(); if (manual || report.down) toast('Sincronizzazione: progetti aggiornati', 3000); }
   } catch (e) {
     console.error('sync', e); sync.busy = false;
