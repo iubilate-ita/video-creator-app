@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.6.1</title>
+<title>Video Creator 1.6.2</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -357,8 +357,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.6.1';
-const APP_NOTE = 'corretto «Nuovo progetto» su smartphone: finestre di dialogo integrate nell\'app';
+const APP_VERSION = '1.6.2';
+const APP_NOTE = 'corretto l\'avvio su smartphone quando il database è bloccato da un\'altra finestra aperta';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -398,7 +398,13 @@ const DB = {
         if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
         if (!d.objectStoreNames.contains('templates')) d.createObjectStore('templates', { keyPath: 'id' });
       };
-      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onsuccess = () => {
+        this.db = r.result;
+        // se in futuro un'altra finestra deve aggiornare il database, questa si fa da parte
+        this.db.onversionchange = () => { this.db.close(); this.db = null; };
+        res();
+      };
+      r.onblocked = () => { const e = new Error('blocked'); e.blocked = true; rej(e); };
       r.onerror = () => rej(r.error);
     });
   },
@@ -1006,6 +1012,7 @@ $('#plist').onclick = async e => {
   }
 };
 $('#btnNew').onclick = async () => {
+  if (!DB.db) { toast('Il database non è pronto: chiudi le altre finestre dell\'app e riavvia', 6000); return; }
   const name = await askText('Nome del progetto:', 'Nuovo video'); if (name === null) return;
   try { const p = newProject(name.trim() || 'Nuovo video'); await DB.put(p); openProject(p); }
   catch (err) { console.error(err); toast('Non riesco a creare il progetto: ' + (err && err.message || err), 8000); }
@@ -1885,7 +1892,15 @@ window.addEventListener('error', e => { try { toast('Errore: ' + (e.message || '
 window.addEventListener('unhandledrejection', e => { try { toast('Errore: ' + ((e.reason && e.reason.message) || e.reason || 'sconosciuto'), 7000); } catch (x) { } });
 
 (async () => {
-  try { await DB.open(); } catch (e) { $('#plist').innerHTML = '<div class="empty" style="grid-column:1/-1">Il browser non permette il salvataggio locale (navigazione privata?). Apri l\'app in una finestra normale.</div>'; return; }
+  try {
+    await Promise.race([DB.open(), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { blocked: true })), 10000))]);
+  } catch (e) {
+    $('#plist').innerHTML = e && e.blocked
+      ? '<div class="empty" style="grid-column:1/-1"><b>Il database è occupato da un\'altra finestra di Video Creator.</b><br>Chiudi tutte le altre schede e finestre dell\'app (anche l\'app installata e Chrome), togli Video Creator dalle app recenti del telefono, poi riaprilo.<br><br><button id="btnRetryDb" class="primary">Riprova</button></div>'
+      : '<div class="empty" style="grid-column:1/-1">Il browser non permette il salvataggio locale (navigazione privata?). Apri l\'app in una finestra normale.</div>';
+    const rb = $('#btnRetryDb'); if (rb) rb.onclick = () => location.reload();
+    return;
+  }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   renderHome();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
