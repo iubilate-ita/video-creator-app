@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.3</title>
+<title>Video Creator 1.4</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -251,6 +251,37 @@ details.more .opts label{margin:4px 0 0}
         <label>Volume: <b id="lblVol"></b>%</label>
         <input type="range" id="rVol" min="0" max="100">
         <p class="note">La musica viene tagliata alla durata del video e sfumata alla fine (se è più corta, riparte da capo). Usa solo brani di cui hai i diritti (tuoi, o con licenza libera) per evitare problemi di copyright quando pubblichi.</p>
+        <label>Fai partire la musica dal secondo</label>
+        <input type="number" id="nMusStart" min="0" step="0.1" aria-label="Inizio della musica in secondi">
+        <hr>
+        <h3>Ritmo della musica</h3>
+        <p class="note">Rileva i battiti, fa cadere il primo battito all'inizio del video e poi puoi far durare ogni foto un numero esatto di battiti: i cambi foto vanno a tempo.</p>
+        <button id="btnAnalyze" style="width:100%">Rileva il ritmo della musica</button>
+        <p class="note" id="rhythmInfo"></p>
+        <div class="row">
+          <div><label>Battiti al minuto</label><input type="number" id="nBpm" min="50" max="220" step="0.1"></div>
+          <div><label>Battiti per ogni foto</label>
+            <select id="sBeats"><option value="2">2 (veloce)</option><option value="4" selected>4 (una battuta)</option><option value="8">8 (due battute)</option></select></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button id="btnBpmHalf">Dimezza (÷2)</button><button id="btnBpmDouble">Raddoppia (×2)</button></div>
+        <button id="btnSync" class="primary" style="width:100%;margin-top:8px">Sincronizza le durate al ritmo</button>
+        <p class="note">Se il ritmo rilevato sembra il doppio o la metà di quello giusto, usa «Dimezza» o «Raddoppia».</p>
+        <hr>
+        <h3>Voce fuori campo</h3>
+        <p class="note">Premi «Registra»: parte l'anteprima dal punto in cui sei e registri la voce mentre guardi il video. Usa le cuffie e parla vicino al microfono. Premi di nuovo per fermare.</p>
+        <div class="row">
+          <button id="btnRec" class="primary">● Registra</button>
+          <button id="btnVoiceDel" class="danger">Rimuovi voce</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="recMusic"> Ascolta la musica mentre registro (meglio con le cuffie)</label>
+        <p class="note" id="voiceInfo">Nessuna voce registrata.</p>
+        <label>Volume della voce: <b id="lblVoiceVol"></b>%</label>
+        <input type="range" id="rVoiceVol" min="0" max="100">
+        <label>La voce inizia al secondo</label>
+        <input type="number" id="nVoiceOff" min="0" step="0.1" aria-label="Inizio della voce in secondi">
+        <label class="chk"><input type="checkbox" id="duckOn"> Abbassa la musica mentre parla la voce</label>
+        <label>Musica sotto la voce: <b id="lblDuck"></b>%</label>
+        <input type="range" id="rDuck" min="0" max="100">
       </div>
 
       <!-- ESPORTA -->
@@ -306,8 +337,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.3';
-const APP_NOTE = 'clip video, testi extra liberi, annulla e ripeti';
+const APP_VERSION = '1.4';
+const APP_NOTE = 'voce fuori campo, musica che si abbassa sotto la voce, durate a tempo di musica';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -383,6 +414,8 @@ const newProject = name => ({
   brand: { ...PRESETS[0], font: 'moderno' },
   logo: null, logoName: '', logoPos: 'tr', logoSize: 16,
   music: null, musicName: '', musicVol: 80,
+  musicStart: 0, bpm: 0,
+  voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35,
   filter: 'none', textPos: 'bottom',
   end: { on: false, title: '', lines: '', sub: '', dur: 3 },
   slides: []
@@ -392,6 +425,8 @@ function normalizeProject(p) {
   if (!FILTERS[p.filter]) p.filter = 'none';
   if (!TEXTPOS.includes(p.textPos)) p.textPos = 'bottom';
   p.end = { on: false, title: '', lines: '', sub: '', dur: 3, ...(p.end || {}) };
+  const AD = { musicStart: 0, bpm: 0, voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35 };
+  for (const [k, v] of Object.entries(AD)) if (p[k] === undefined) p[k] = v;
   return p;
 }
 const dimsOf = (p, short) => {
@@ -794,12 +829,13 @@ function histCommit() {
 }
 function histRestore(st) {
   Hs.busy = true;
-  const pm = cur.music, pl = cur.logo;
+  const pm = cur.music, pl = cur.logo, pv = cur.voice;
   pause();
   Object.assign(cur, cloneState(st)); cur.updated = Date.now();
   Hs.sig = sigOf(cur);
   $('#pname').value = cur.name; sizeCanvas();
-  if (cur.music !== pm) setAudio();
+  if (cur.music !== pm) { setAudio(); rhythm = null; }
+  if (cur.voice !== pv) setVoice();
   if (cur.logo !== pl) setLogoBmp();
   const ids = new Set(cur.slides.map(x => x.id));
   for (const id of [...vpool.els.keys()]) if (!ids.has(id)) vpool.drop(id);
@@ -826,25 +862,63 @@ document.addEventListener('keydown', e => {
 function setAudio() {
   if (audioEl) { audioEl.pause(); audioEl = null; }
   if (audioURL) { URL.revokeObjectURL(audioURL); audioURL = null; }
-  if (cur && cur.music) { audioURL = URL.createObjectURL(cur.music); audioEl = new Audio(audioURL); audioEl.loop = true; audioEl.volume = cur.musicVol / 100; }
+  if (cur && cur.music) { audioURL = URL.createObjectURL(cur.music); audioEl = new Audio(audioURL); audioEl.loop = true; audioEl.volume = clamp(cur.musicVol / 100, 0, 1); }
+}
+let voiceEl = null, voiceURL = null, recState = null;
+function setVoice() {
+  if (voiceEl) { voiceEl.pause(); voiceEl = null; }
+  if (voiceURL) { URL.revokeObjectURL(voiceURL); voiceURL = null; }
+  if (cur && cur.voice) { voiceURL = URL.createObjectURL(cur.voice); voiceEl = new Audio(voiceURL); voiceEl.volume = clamp(cur.voiceVol / 100, 0, 1); }
+}
+// Volume della musica in un dato istante: volume base, abbassamento sotto la voce, dissolvenza finale
+function musicGain(p, t, total) {
+  let g = p.musicVol / 100;
+  if (p.voice && p.duckOn) {
+    const a = p.voiceOffset || 0, b = a + (p.voiceDur || 0), d = p.duckLevel / 100;
+    let f = 1;
+    if (t >= a - 0.3 && t < a) f = 1 - (1 - d) * (t - (a - 0.3)) / 0.3;
+    else if (t >= a && t <= b) f = d;
+    else if (t > b && t < b + 0.5) f = d + (1 - d) * (t - b) / 0.5;
+    g *= f;
+  }
+  if (total) { const fade = Math.min(1.5, total / 2); if (t > total - fade) g *= clamp((total - t) / fade, 0, 1); }
+  return g;
+}
+function musicKeyTimes(p, total) {
+  const fade = Math.min(1.5, total / 2), ts = [0, total - fade, total];
+  if (p.voice && p.duckOn) { const a = p.voiceOffset || 0, b = a + (p.voiceDur || 0); ts.push(a - 0.3, a, b, b + 0.5); }
+  return [...new Set(ts.map(t => Math.round(clamp(t, 0, total) * 1000) / 1000))].sort((x, y) => x - y);
+}
+// Aggiorna volumi e avvia/ferma la voce in base alla posizione (chiamata a ogni fotogramma in riproduzione)
+function audioTick() {
+  if (audioEl) audioEl.volume = (recState && recState.muted) ? 0 : clamp(musicGain(cur, tpos, 0), 0, 1);
+  if (voiceEl) {
+    const a = cur.voiceOffset || 0, inside = !recState && tpos >= a && tpos < a + (cur.voiceDur || 0);
+    if (inside && voiceEl.paused) { voiceEl.currentTime = tpos - a; voiceEl.play().catch(() => { }); }
+    else if (!inside && !voiceEl.paused) voiceEl.pause();
+  }
 }
 function play() {
   const tl = timeline(cur); if (!tl.total) return;
   if (tpos >= tl.total - 0.05) tpos = 0;
   playing = true; clock0 = performance.now() - tpos * 1000;
   $('#btnPlay').textContent = '⏸';
-  if (audioEl) { audioEl.currentTime = tpos % (audioEl.duration || 1e9); audioEl.play().catch(() => { }); }
+  if (audioEl) { audioEl.currentTime = ((cur.musicStart || 0) + tpos) % (audioEl.duration || 1e9); audioEl.play().catch(() => { }); }
+  audioTick();
   loop();
 }
 function pause() {
   playing = false; cancelAnimationFrame(raf); $('#btnPlay').textContent = '▶';
   if (audioEl) audioEl.pause();
+  if (voiceEl) voiceEl.pause();
+  if (recState) stopRec();
   if (cur) vpool.sync(timeline(cur), tpos, false);
 }
 function loop() {
   const tl = timeline(cur);
   tpos = (performance.now() - clock0) / 1000;
   if (tpos >= tl.total) { tpos = tl.total; refresh(); pause(); return; }
+  audioTick();
   refresh(); raf = requestAnimationFrame(loop);
 }
 $('#btnPlay').onclick = () => playing ? pause() : play();
@@ -890,7 +964,7 @@ $('#btnNew').onclick = async () => {
 function openProject(p) {
   vpool.dispose(); normalizeProject(p); cur = p; tpos = 0; prevCache.clear(); loading.clear();
   $('#home').hidden = true; $('#editor').hidden = false;
-  $('#pname').value = p.name; sizeCanvas(); setAudio(); setLogoBmp();
+  $('#pname').value = p.name; sizeCanvas(); setAudio(); setVoice(); rhythm = null; setLogoBmp();
   bindStyle(); loadTemplates(); renderSlides(); showTab('foto'); resetResult(); histReset(); refresh();
   window.scrollTo(0, 0);
 }
@@ -898,6 +972,7 @@ async function closeProject() {
   if (exporting) { toast('Attendi la fine dell\'esportazione o premi Annulla'); return; }
   pause(); histCommit(); await flushSave();
   if (audioEl) audioEl.pause();
+  if (voiceEl) voiceEl.pause();
   vpool.dispose();
   cur = null; $('#editor').hidden = true; $('#home').hidden = false; renderHome();
 }
@@ -1056,6 +1131,12 @@ function bindStyle() {
   $('#logoName').textContent = cur.logo ? 'Logo: ' + cur.logoName : 'Nessun logo.';
   $('#musicName').textContent = cur.music ? 'Musica: ' + cur.musicName : 'Nessuna musica.';
   $('#rVol').value = cur.musicVol; $('#lblVol').textContent = cur.musicVol;
+  $('#nMusStart').value = cur.musicStart || 0; $('#nBpm').value = cur.bpm || '';
+  $('#rhythmInfo').textContent = cur.bpm ? `Ritmo impostato: ${cur.bpm} battiti al minuto. La musica parte dal secondo ${(cur.musicStart || 0).toFixed(2)}.` : 'Ritmo non ancora rilevato.';
+  $('#voiceInfo').textContent = cur.voice ? `${cur.voiceName} · ${(cur.voiceDur || 0).toFixed(1)} s` : 'Nessuna voce registrata.';
+  $('#rVoiceVol').value = cur.voiceVol; $('#lblVoiceVol').textContent = cur.voiceVol;
+  $('#nVoiceOff').value = cur.voiceOffset || 0;
+  $('#duckOn').checked = cur.duckOn; $('#rDuck').value = cur.duckLevel; $('#lblDuck').textContent = cur.duckLevel;
   $('#sRes').value = cur.res; $('#sFmt').value = cur.fmt;
   $('#sFilter').value = cur.filter; $('#sTextPos').value = cur.textPos;
   $('#endOn').checked = cur.end.on; $('#endTitle').value = cur.end.title; $('#endLines').value = cur.end.lines;
@@ -1097,10 +1178,152 @@ $('#btnMusic').onclick = () => $('#fMusic').click();
 $('#fMusic').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (f.size > 40 * 1024 * 1024) { toast('File audio troppo grande (max 40 MB)'); return; }
-  pause(); cur.music = f; cur.musicName = f.name; $('#musicName').textContent = 'Musica: ' + f.name; setAudio(); touch();
+  pause(); cur.music = f; cur.musicName = f.name; cur.musicStart = 0; cur.bpm = 0; rhythm = null; setAudio(); bindStyle(); touch();
 };
-$('#btnMusicDel').onclick = () => { pause(); cur.music = null; cur.musicName = ''; $('#musicName').textContent = 'Nessuna musica.'; setAudio(); touch(); };
-$('#rVol').oninput = e => { cur.musicVol = +e.target.value; $('#lblVol').textContent = cur.musicVol; if (audioEl) audioEl.volume = cur.musicVol / 100; touch(); };
+$('#btnMusicDel').onclick = () => { pause(); cur.music = null; cur.musicName = ''; cur.musicStart = 0; cur.bpm = 0; rhythm = null; setAudio(); bindStyle(); touch(); };
+$('#rVol').oninput = e => { cur.musicVol = +e.target.value; $('#lblVol').textContent = cur.musicVol; if (audioEl) audioEl.volume = clamp(cur.musicVol / 100, 0, 1); touch(); };
+$('#nMusStart').oninput = e => { cur.musicStart = Math.max(0, parseFloat(e.target.value) || 0); touch(); };
+
+/* --- Ritmo: rilevamento dei battiti --- */
+let rhythm = null; // risultato dell'analisi della musica corrente (non salvato nel progetto)
+// Misura quanto bene una griglia di battiti (bpm, fase) coincide con i picchi di energia
+function beatScore(flux, fps, bpm, phase) {
+  const period = fps * 60 / bpm, lim = Math.min(flux.length - 2, fps * 60);
+  let sum = 0, n = 0;
+  for (let x = phase; x < lim; x += period) { const i = Math.floor(x), fr = x - i; sum += flux[i] * (1 - fr) + flux[i + 1] * fr; n++; }
+  return n ? sum / n : 0;
+}
+function bestPhase(flux, fps, bpm) {
+  const period = fps * 60 / bpm; let best = 0, bs = -1;
+  for (let ph = 0; ph < period; ph += 0.5) { const sc = beatScore(flux, fps, bpm, ph); if (sc > bs) { bs = sc; best = ph; } }
+  return { phase: best / fps, score: bs };
+}
+async function analyzeRhythm(blob) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  let buf; try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { ac.close && ac.close(); }
+  const sr = buf.sampleRate, ch = buf.numberOfChannels, maxN = Math.min(buf.length, Math.floor(sr * 90));
+  const fps = 100, hop = Math.max(1, Math.round(sr / fps)), nf = Math.floor(maxN / hop);
+  if (nf < fps * 4) throw new Error('audio troppo corto');
+  const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+  const env = new Float32Array(nf), low = new Float32Array(nf), a = Math.exp(-2 * Math.PI * 200 / sr);
+  let lp = 0;
+  for (let f = 0; f < nf; f++) {
+    let e = 0, el = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) {
+      let x = 0; for (let c = 0; c < ch; c++) x += chans[c][i]; x /= ch;
+      lp = a * lp + (1 - a) * x; e += x * x; el += lp * lp;
+    }
+    env[f] = Math.log(1 + 100 * Math.sqrt(e / hop)); low[f] = Math.log(1 + 100 * Math.sqrt(el / hop));
+  }
+  const flux = new Float32Array(nf);
+  for (let f = 1; f < nf; f++) flux[f] = Math.max(0, env[f] - env[f - 1]) + Math.max(0, low[f] - low[f - 1]);
+  // toglie la media locale (0,5 s) per tenere solo i picchi
+  const pre = new Float64Array(nf + 1); for (let f = 0; f < nf; f++) pre[f + 1] = pre[f] + flux[f];
+  const out = new Float32Array(nf);
+  for (let f = 0; f < nf; f++) { const lo = Math.max(0, f - 25), hi = Math.min(nf, f + 26); out[f] = Math.max(0, flux[f] - (pre[hi] - pre[lo]) / (hi - lo)); }
+  // tempo: autocorrelazione dei picchi, con preferenza per i tempi più comuni (intorno a 120)
+  const minLag = Math.round(fps * 60 / 200), maxLag = Math.round(fps * 60 / 60), corr = new Float32Array(maxLag + 2);
+  for (let lag = minLag; lag <= maxLag + 1; lag++) { let sm = 0; for (let i = 0; i + lag < nf; i++) sm += out[i] * out[i + lag]; corr[lag] = sm / (nf - lag); }
+  let bestLag = minLag, bv = -1;
+  for (let lag = minLag; lag <= maxLag; lag++) { const w = Math.exp(-0.5 * Math.pow(Math.log2(fps * 60 / lag / 120), 2)); if (corr[lag] * w > bv) { bv = corr[lag] * w; bestLag = lag; } }
+  const bpm0 = fps * 60 / bestLag;
+  // rifinitura: prova tempi vicini e sceglie quello che coincide meglio con i picchi
+  let bb = bpm0, bph = 0, bsc = -1;
+  for (let b = bpm0 * 0.96; b <= bpm0 * 1.04; b += 0.1) { const r = bestPhase(out, fps, b); if (r.score > bsc) { bsc = r.score; bb = b; bph = r.phase; } }
+  return { bpm: Math.round(bb * 10) / 10, phase: bph, flux: out, fps };
+}
+async function ensureRhythm() {
+  const key = cur.music.size + ':' + cur.musicName;
+  if (rhythm && rhythm.key === key) return rhythm;
+  toast('Analizzo la musica…', 60000);
+  const r = await analyzeRhythm(cur.music); r.key = key; rhythm = r; return r;
+}
+$('#btnAnalyze').onclick = async () => {
+  if (!cur.music) { toast('Scegli prima un file audio'); return; }
+  try {
+    const r = await ensureRhythm();
+    cur.bpm = r.bpm; cur.musicStart = Math.round(r.phase * 1000) / 1000;
+    bindStyle(); touch(); toast(`Ritmo rilevato: ${cur.bpm} battiti al minuto`, 4000);
+  } catch (e) { toast('Impossibile analizzare questo audio' + (e && e.message ? ' (' + e.message + ')' : ''), 5000); }
+};
+async function rephase() {
+  if (!cur.music || !cur.bpm) { bindStyle(); touch(); return; }
+  try { const r = await ensureRhythm(); cur.musicStart = Math.round(bestPhase(r.flux, r.fps, cur.bpm).phase * 1000) / 1000; } catch (e) { }
+  bindStyle(); touch();
+}
+$('#nBpm').onchange = e => { cur.bpm = clamp(parseFloat(e.target.value) || 0, 0, 220); if (cur.bpm && cur.bpm < 50) cur.bpm = 50; rephase(); };
+$('#btnBpmHalf').onclick = () => { if (!cur.bpm) { toast('Rileva prima il ritmo'); return; } cur.bpm = Math.max(50, Math.round(cur.bpm / 2 * 10) / 10); rephase(); };
+$('#btnBpmDouble').onclick = () => { if (!cur.bpm) { toast('Rileva prima il ritmo'); return; } cur.bpm = Math.min(220, Math.round(cur.bpm * 2 * 10) / 10); rephase(); };
+$('#btnSync').onclick = () => {
+  if (!cur.bpm) { toast('Rileva prima il ritmo della musica'); return; }
+  if (!cur.slides.length) { toast('Aggiungi prima delle foto'); return; }
+  const T = 60 / cur.bpm, r3 = x => Math.round(x * 1000) / 1000;
+  let n = +$('#sBeats').value; while (n * T < 1 && n < 64) n *= 2;
+  cur.slides.forEach(sl => {
+    if (sl.kind === 'video') {
+      const maxd = Math.max(0.5, (sl.src || 60) - (sl.vstart || 0));
+      let d = Math.max(1, Math.round((sl.dur || 3) / T)) * T;
+      while (d > maxd + 1e-6 && d > T) d -= T;
+      while (d < 0.5) d += T;
+      sl.dur = r3(Math.min(d, maxd));
+    } else sl.dur = r3(n * T);
+  });
+  if (cur.end.on) cur.end.dur = r3(Math.min(12, Math.max(1, Math.round(cur.end.dur / T)) * T));
+  renderSlides(); bindStyle(); touch(); histCommit();
+  toast(`Durate sincronizzate: ${n} battiti per foto (${r3(n * T)} s)`, 4500);
+};
+
+/* --- Voce fuori campo --- */
+function encodeWav(buf) {
+  const sr = buf.sampleRate, n = buf.length, ch = buf.numberOfChannels, dv = new DataView(new ArrayBuffer(44 + n * 2));
+  const wr = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+  wr(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); wr(8, 'WAVE'); wr(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); wr(36, 'data'); dv.setUint32(40, n * 2, true);
+  const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+  const mono = new Float32Array(n); let peak = 0;
+  for (let i = 0; i < n; i++) { let x = 0; for (let c = 0; c < ch; c++) x += chans[c][i]; mono[i] = x / ch; peak = Math.max(peak, Math.abs(mono[i])); }
+  const gain = peak > 0.01 ? Math.min(4, 0.9 / peak) : 1; // livella il volume della voce
+  for (let i = 0; i < n; i++) { const x = clamp(mono[i] * gain, -1, 1); dv.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([dv], { type: 'audio/wav' });
+}
+async function startRec() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || typeof MediaRecorder === 'undefined') { toast('Questo browser non permette di registrare la voce', 5000); return; }
+  const tl = timeline(cur); if (!tl.total) { toast('Aggiungi prima almeno una foto'); return; }
+  if (exporting) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast('Microfono non disponibile: consenti l\'accesso al microfono nelle impostazioni del browser', 6000); return; }
+  pause(); if (tpos >= tl.total - 0.5) tpos = 0;
+  const proj = cur, start = tpos, chunks = [];
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  rec.onstop = async () => {
+    recState = null; stream.getTracks().forEach(t => t.stop());
+    $('#btnRec').textContent = '● Registra';
+    if (cur !== proj) return;
+    const raw = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+    if (raw.size < 800) { toast('Registrazione vuota: controlla il microfono'); return; }
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const buf = await ac.decodeAudioData(await raw.arrayBuffer()); ac.close && ac.close();
+      histCommit();
+      cur.voice = encodeWav(buf); cur.voiceDur = Math.round(buf.duration * 100) / 100; cur.voiceOffset = Math.round(start * 100) / 100;
+      cur.voiceName = 'Voce delle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      setVoice(); bindStyle(); touch(); histCommit(); toast(`Voce registrata (${buf.duration.toFixed(1)} s)`, 3500);
+    } catch (e) { toast('La registrazione non è leggibile, riprova'); }
+  };
+  recState = { rec, muted: !$('#recMusic').checked };
+  rec.start(); $('#btnRec').textContent = '■ Stop';
+  play();
+}
+function stopRec() { if (recState && recState.rec.state !== 'inactive') recState.rec.stop(); }
+$('#btnRec').onclick = () => { if (recState) pause(); else startRec(); };
+$('#btnVoiceDel').onclick = () => { pause(); cur.voice = null; cur.voiceName = ''; cur.voiceDur = 0; setVoice(); bindStyle(); touch(); };
+$('#rVoiceVol').oninput = e => { cur.voiceVol = +e.target.value; $('#lblVoiceVol').textContent = cur.voiceVol; if (voiceEl) voiceEl.volume = clamp(cur.voiceVol / 100, 0, 1); touch(); };
+$('#nVoiceOff').oninput = e => { cur.voiceOffset = clamp(parseFloat(e.target.value) || 0, 0, 3600); touch(); };
+$('#duckOn').onchange = e => { cur.duckOn = e.target.checked; touch(); };
+$('#rDuck').oninput = e => { cur.duckLevel = +e.target.value; $('#lblDuck').textContent = cur.duckLevel; touch(); };
 
 /* --- Inquadratura manuale --- */
 let fs_ = null;
@@ -1195,15 +1418,23 @@ $('#btnExport').onclick = async () => {
       const to = setTimeout(r, 8000); v.addEventListener('loadeddata', () => { clearTimeout(to); r(); }, { once: true });
     })));
     stream = ec.captureStream(30);
-    let gain = null;
-    if (p.music) {
+    let gain = null, vsrc = null;
+    if (p.music || p.voice) {
       setProg(0, 'Preparazione dell\'audio…');
       actx = new (window.AudioContext || window.webkitAudioContext)();
-      const buf = await actx.decodeAudioData(await p.music.arrayBuffer());
       const dest = actx.createMediaStreamDestination();
-      gain = actx.createGain(); gain.gain.value = p.musicVol / 100;
-      src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
-      src.connect(gain); gain.connect(dest);
+      if (p.music) {
+        const buf = await actx.decodeAudioData(await p.music.arrayBuffer());
+        gain = actx.createGain();
+        src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+        src._ms = clamp(p.musicStart || 0, 0, Math.max(0, buf.duration - 0.5)); src.loopStart = src._ms;
+        src.connect(gain); gain.connect(dest);
+      }
+      if (p.voice) {
+        const vbuf = await actx.decodeAudioData(await p.voice.arrayBuffer());
+        const vg = actx.createGain(); vg.gain.value = p.voiceVol / 100;
+        vsrc = actx.createBufferSource(); vsrc.buffer = vbuf; vsrc.connect(vg); vg.connect(dest);
+      }
       stream.addTrack(dest.stream.getAudioTracks()[0]);
     }
     const chunks = [];
@@ -1213,11 +1444,15 @@ $('#btnExport').onclick = async () => {
     frame(ex, p, tl, 0, w, h, getImg, logo);
     rec.start(500);
     const t0 = performance.now();
-    if (src) {
-      const now = actx.currentTime, fade = Math.min(1.5, tl.total / 2);
-      gain.gain.setValueAtTime(p.musicVol / 100, now + tl.total - fade);
-      gain.gain.linearRampToValueAtTime(0, now + tl.total);
-      src.start();
+    if (actx) {
+      const now = actx.currentTime;
+      if (src) {
+        const pts = musicKeyTimes(p, tl.total);
+        gain.gain.setValueAtTime(musicGain(p, pts[0], tl.total), now + pts[0]);
+        for (let k = 1; k < pts.length; k++) gain.gain.linearRampToValueAtTime(musicGain(p, pts[k], tl.total), now + pts[k]);
+        src.start(now, src._ms);
+      }
+      if (vsrc) vsrc.start(now + Math.max(0, p.voiceOffset || 0));
     }
     await new Promise(resolve => {
       const step = () => {
@@ -1232,6 +1467,7 @@ $('#btnExport').onclick = async () => {
     });
     if (!cancelFlag) { frame(ex, p, tl, tl.total, w, h, getImg, logo); await new Promise(r => setTimeout(r, 250)); }
     if (src) { try { src.stop(); } catch (e) { } }
+    if (vsrc) { try { vsrc.stop(); } catch (e) { } }
     if (rec.state !== 'inactive') rec.stop();
     await stopped;
     if (cancelFlag) { setProg(0, 'Esportazione annullata.'); }
@@ -1301,7 +1537,7 @@ async function packBackup(projs, tpls) {
   const ref = b => { if (!b) return null; blobs.push(b); return blobs.length - 1; };
   const out = {
     app: 'video-creator', v: 1,
-    projects: projs.map(p => ({ ...p, logo: ref(p.logo), music: ref(p.music), slides: p.slides.map(s => ({ ...s, blob: ref(s.blob), thumb: ref(s.thumb) })) })),
+    projects: projs.map(p => ({ ...p, logo: ref(p.logo), music: ref(p.music), voice: ref(p.voice), slides: p.slides.map(s => ({ ...s, blob: ref(s.blob), thumb: ref(s.thumb) })) })),
     templates: tpls.map(t => ({ ...t, data: { ...t.data, logo: ref(t.data.logo) } }))
   };
   out.blobs = blobs.map(b => ({ size: b.size, type: b.type }));
@@ -1331,6 +1567,10 @@ async function unpackBackup(file) {
       end: { on: !!(p.end && p.end.on), title: txt_(p.end && p.end.title, 60), lines: txt_(p.end && p.end.lines, 200), sub: txt_(p.end && p.end.sub, 40), dur: num_(p.end && p.end.dur, 2, 8, 3) },
       created: Date.now(), updated: Date.now(),
       logo: get(p.logo), music: get(p.music),
+      voice: get(p.voice), voiceName: txt_(p.voiceName, 120), voiceDur: get(p.voice) ? num_(p.voiceDur, 0, 3600, 0) : 0,
+      voiceVol: num_(p.voiceVol, 0, 100, 100), voiceOffset: num_(p.voiceOffset, 0, 3600, 0),
+      duckOn: p.duckOn !== false, duckLevel: num_(p.duckLevel, 0, 100, 35),
+      musicStart: num_(p.musicStart, 0, 3600, 0), bpm: num_(p.bpm, 0, 220, 0),
       slides: (p.slides || []).map(s => {
         const o = {
           id: uid(), blob: get(s.blob), title: txt_(s.title, 80), sub: txt_(s.sub, 40),
