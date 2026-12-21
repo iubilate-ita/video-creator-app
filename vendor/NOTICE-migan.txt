@@ -1,0 +1,9 @@
+migan_pipeline_v2.onnx — MI-GAN-512-Places2 ONNX Pipeline (cancellazione di oggetti / image inpainting)
+Autori: Andranik Sargsyan, Shant Navasardyan, Xingqian Xu, Humphrey Shi — Picsart AI Research (PAIR)
+Articolo: "MI-GAN: A Simple Baseline for Image Inpainting on Mobile Devices", ICCV 2023
+Repository ufficiale: https://github.com/Picsart-AI-Research/MI-GAN (commit 2b793c5ece43f4253e32d4afc257120a5deed6f5)
+Licenza dei pesi: MIT (file LICENSE-WEIGHTS del repository ufficiale, copiato in LICENSE-MI-GAN-weights-MIT.txt)
+File ONNX ufficiale indicato dal README: https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx
+(pubblicato dall'account del primo autore, commit 1538c135034b8cfe7a8472f34d09c8a5a45b17a7 "Upload MI-GAN ONNX Pipeline v2")
+SHA-256 ufficiale: 6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b
+SHA-256 di questo file: identico (verificato il 21/12/2026). Il file non è stato modificato.

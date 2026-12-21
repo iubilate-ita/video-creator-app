@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Video Creator 1.8</title>
+<title>Video Creator 2.5.1</title>
 <style>
 :root{
   --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --line:#2b303b;
@@ -81,6 +81,20 @@ h1,h2,h3{margin:0}
 .prog{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:12px 0 6px}
 .prog>div{height:100%;width:0;background:var(--accent);transition:width .2s}
 video#out{width:100%;max-height:60vh;background:#000;border-radius:10px;margin-top:10px}
+.opcard{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,420px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:12;box-shadow:0 6px 24px #0008}
+.opcard .prog{margin:8px 0 4px}
+.opcard.ind .prog>div{width:40%!important;animation:indmove 1.1s ease-in-out infinite alternate}
+@keyframes indmove{from{margin-left:0}to{margin-left:60%}}
+.sdot{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:6px;cursor:pointer;min-height:0;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+.sdot.err{color:#ff8a80;border-color:#ff8a80}
+.gsec{border-top:1px solid var(--line);padding:6px 0}
+.gsec>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.gsec ul,.gsec ol{margin:4px 0 8px;padding-left:20px;line-height:1.55}
+.vafab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;padding:0;font-size:24px;background:var(--accent);color:var(--accent-t);border:none;box-shadow:0 4px 16px #0008;z-index:8}
+.vapanel{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100vw,520px);max-height:72vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));z-index:15;box-shadow:0 -6px 24px #0008;display:flex;flex-direction:column;gap:8px}
+.vapanel .vamic{width:100%;font-size:18px;min-height:56px}
+.vapanel .vamic.on{background:#c62828;border-color:#c62828;color:#fff}
+.vapanel ul{margin:6px 0;padding-left:20px;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:99px;font-size:14px;z-index:9;max-width:90vw;text-align:center}
 .warn{background:#3a2a10;border:1px solid #6b4c14;border-radius:10px;padding:10px;font-size:13px;margin:10px 0}
 textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:inherit;font:inherit;resize:vertical;min-height:80px}
@@ -101,6 +115,14 @@ details.more .opts label{margin:4px 0 0}
 .xt{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px;margin:4px 0}
 .xt .row3{grid-template-columns:1fr 1fr 44px}
 .xt .row3 button{padding:0}
+.anim{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px 10px;display:grid;gap:2px;margin:4px 0}
+.anim .seg button{min-height:36px;padding:4px 6px;font-size:14px}
+.anim select{min-height:40px;padding:6px 8px;font-size:14px}
+.card .anim .row{grid-template-columns:1fr;gap:0}
+.apvs canvas{display:block;margin:8px auto 2px;max-width:100%;max-height:240px;border-radius:8px;background:#000}
+.vcard{grid-template-columns:44px 1fr auto}
+.vcard .vci{font-size:26px;text-align:center;padding-top:4px}
+.vcard textarea{min-height:64px;font-size:14px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -109,7 +131,7 @@ details.more .opts label{margin:4px 0 0}
 <!-- HOME -->
 <section id="home">
   <div class="top">
-    <h1>🎬 Video Creator <span class="ver" data-ver></span></h1>
+    <h1>🎬 Video Creator <span class="ver" data-ver></span> <button id="syncDot" class="sdot" hidden></button></h1>
     <div style="display:flex;gap:8px">
       <button id="btnInstall" hidden>Installa app</button>
       <button id="btnNew" class="primary">+ Nuovo progetto</button>
@@ -118,16 +140,8 @@ details.more .opts label{margin:4px 0 0}
   <p class="muted">Crea video promozionali dalle tue foto. Foto, musica e progetti restano <b>solo su questo dispositivo</b>: non vengono caricati su nessun server.</p>
   <div id="plist" class="projects"></div>
   <details class="panel" style="margin-top:18px" id="guide">
-    <summary style="cursor:pointer;font-weight:700">Guida rapida</summary>
-    <ol class="note" style="padding-left:20px;line-height:1.6">
-      <li><b>Nuovo video</b>: dai un nome e aggiungi foto (e, se vuoi, brevi clip) dalla scheda <b>Foto</b>.</li>
-      <li>Scheda <b>Stile</b>: scegli un modello pronto, il formato (9:16 per storie e Reels, 16:9 per YouTube), colori, carattere e logo.</li>
-      <li>Scheda <b>Foto</b>: tocca una foto per scrivere titolo e testi, cambiare l'inquadratura o la durata.</li>
-      <li>Scheda <b>Audio</b>: carica la musica, registra la voce e, se vuoi, fai durare le foto a tempo di musica.</li>
-      <li>Scheda <b>Esporta</b>: premi «Crea il video» e poi Salva o Condividi. Tieni l'app aperta finché finisce.</li>
-      <li>Ogni tanto salva un <b>backup</b> qui sotto: i progetti vivono solo in questo browser.</li>
-      <li>Hai sbagliato? Usa le frecce di annulla/ripeti in alto nell'editor. Tocca l'etichetta della versione per leggere le novità.</li>
-    </ol>
+    <summary style="cursor:pointer;font-weight:700">Guida completa</summary>
+    <div id="guideBox"></div>
   </details>
   <details class="panel" style="margin-top:18px" id="syncPanel">
     <summary style="cursor:pointer;font-weight:700">Sincronizzazione tra dispositivi <span id="syncBadge" class="muted"></span></summary>
@@ -176,6 +190,7 @@ details.more .opts label{margin:4px 0 0}
     <input type="text" id="pname" maxlength="60" aria-label="Nome progetto">
     <button id="btnUndo" disabled aria-label="Annulla" title="Annulla (Ctrl+Z)">↶</button>
     <button id="btnRedo" disabled aria-label="Ripeti" title="Ripeti (Ctrl+Y)">↷</button>
+    <button id="btnHelp" aria-label="Aiuto per questa scheda" title="Aiuto per questa scheda">?</button>
     <span class="ver" data-ver></span>
   </div>
   <div class="ed">
@@ -199,8 +214,18 @@ details.more .opts label{margin:4px 0 0}
       <div class="panel" data-panel="foto">
         <button id="btnAddPhotos" class="primary" style="width:100%">+ Aggiungi foto o clip video</button>
         <input type="file" id="fPhotos" accept="image/*,video/*" multiple hidden>
+        <div class="row" style="margin-top:8px"><button id="btnAutoFrame">🎯 Inquadra tutti i prodotti</button><button id="btnAutoEnh">☀ Migliora tutte le foto</button></div>
         <p class="note">Tocca una miniatura per vederla in anteprima. Per ogni foto puoi scrivere un titolo e un invito all'azione (es. «Scopri di più»).</p>
         <div id="slides" class="cards"></div>
+        <hr>
+        <h3>Intro e chiusure animate</h3>
+        <p class="note">Schede pronte che usano da sole logo, colori e carattere del brand (scheda Stile). Mettile all'inizio o alla fine del video e cambia i testi.</p>
+        <div class="row">
+          <select id="sCardType" aria-label="Tipo di scheda"></select>
+          <select id="sCardAt" aria-label="Dove"><option value="start">All'inizio (intro)</option><option value="end">Alla fine (chiusura)</option></select>
+        </div>
+        <button id="btnCardAdd" class="primary" style="width:100%;margin-top:8px">+ Aggiungi scheda animata</button>
+        <div id="cardList" class="cards"></div>
         <hr>
         <h3>Scheda finale</h3>
         <label class="chk"><input type="checkbox" id="endOn"> Aggiungi una scheda finale con i contatti</label>
@@ -219,6 +244,7 @@ details.more .opts label{margin:4px 0 0}
         <h3>Modelli di stile</h3>
         <p class="note">Un modello ricorda formato, ritmo, transizione, colori, carattere e logo. Le foto e la musica non cambiano.</p>
         <select id="sTpl" aria-label="Modello"></select>
+        <p class="note" id="tplInfo" style="margin:6px 0 0"></p>
         <div class="row" style="margin-top:8px">
           <button id="btnTplApply">Applica</button>
           <button id="btnTplSave">Salva stile attuale</button>
@@ -251,6 +277,10 @@ details.more .opts label{margin:4px 0 0}
         <select id="sFilter"></select>
         <label>Posizione dei testi</label>
         <select id="sTextPos"><option value="bottom">In basso</option><option value="center">Al centro</option><option value="top">In alto</option></select>
+        <hr>
+        <h3>Animazione dei testi</h3>
+        <p class="note">Vale per titoli, inviti all'azione e testi extra di tutte le foto. Ogni foto o testo può averne una propria (scheda Foto → «Inquadratura, filtro, testi extra, animazioni…»).</p>
+        <div id="tanimBox"></div>
         <hr>
         <h3>Brand</h3>
         <div class="chips" id="presets"></div>
@@ -331,6 +361,7 @@ details.more .opts label{margin:4px 0 0}
           <select id="subPos" aria-label="Posizione dei sottotitoli"><option value="bottom">In basso</option><option value="center">Al centro</option><option value="top">In alto</option></select>
           <button id="btnSubGen" class="primary">Crea i sottotitoli dal testo</button>
         </div>
+        <details class="more" id="subAnimDet"><summary>Animazione dei sottotitoli</summary><div id="subAnimBox"></div></details>
         <div id="subList"></div>
         <p class="note" id="subInfo"></p>
       </div>
@@ -365,6 +396,36 @@ details.more .opts label{margin:4px 0 0}
   </div>
 </section>
 </div>
+<button id="vaFab" class="vafab" aria-label="Assistente vocale" title="Assistente vocale">🎤</button>
+<div id="vaPanel" class="vapanel" hidden>
+  <div class="row" style="justify-content:space-between;align-items:center"><b>Assistente vocale</b><button id="vaClose" aria-label="Chiudi">✕</button></div>
+  <button id="vaMic" class="primary vamic">🎤 Parla</button>
+  <div class="note" id="vaHeard" aria-live="polite" style="min-height:1.3em"></div>
+  <div id="vaResult" aria-live="polite" style="font-weight:600;min-height:1.3em"></div>
+  <form id="vaForm" class="row"><input id="vaText" type="text" placeholder="Oppure scrivi un comando" autocomplete="off" style="flex:1" aria-label="Comando scritto"><button type="submit">Esegui</button></form>
+  <details id="vaList"><summary>Cosa posso dire?</summary>
+    <ul id="vaEx"></ul>
+    <p class="note">Capisco solo comandi per usare Video Creator. Per aggiungere foto o musica premi tu i pulsanti: il browser non permette di aprire i file con la voce. Le eliminazioni chiedono sempre conferma.</p>
+  </details>
+  <details id="vaAi"><summary>IA online (facoltativa)</summary>
+    <p class="note">Per capire frasi molto libere puoi collegare l'IA gratuita di Google (Gemini) con una tua chiave personale. È spenta finché non la attivi tu. Viene inviato <b>solo il testo del comando</b> che dici o scrivi, mai foto, video o progetti. Il servizio gratuito può avere limiti d'uso e Google può trattare i testi inviati secondo le sue regole: non dettare dati riservati.</p>
+    <p class="note">Come ottenere la chiave: apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>, accedi con un account Google e premi «Create API key». Copia il codice e incollalo qui sotto.</p>
+    <input id="aiKey" type="password" placeholder="Chiave API (inizia con AIza…)" autocomplete="off" aria-label="Chiave API Gemini" style="width:100%">
+    <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="aiOn"> Usa l'IA online quando non capisco da solo</label>
+    <details><summary>Avanzate</summary><input id="aiModel" type="text" aria-label="Modello" style="width:100%" autocomplete="off"><p class="note">Nome del modello Gemini. Cambialo solo se Google ritira quello predefinito.</p></details>
+    <div class="row"><button id="aiSave">Salva</button><button id="aiTest">Prova</button><button id="aiDel">Rimuovi chiave</button></div>
+    <p class="note" id="aiStatus" aria-live="polite" style="margin:0"></p>
+  </details>
+  <p class="note" id="vaMode" style="margin:0"></p>
+  <button id="vaReset" style="min-height:36px">Cambia scelta del riconoscimento</button>
+</div>
+<div id="opCard" class="opcard" hidden role="status" aria-live="polite"><b id="opTitle"></b><div class="prog"><div id="opBar"></div></div><div class="note" id="opTxt" style="margin:0"></div></div>
+<div id="helpModal" class="modal" hidden style="z-index:30">
+  <div class="mbox" style="max-width:520px">
+    <div class="row" style="justify-content:space-between;align-items:center"><b id="helpTitle"></b><button id="helpClose" aria-label="Chiudi">✕</button></div>
+    <div id="helpBody"></div>
+  </div>
+</div>
 <div id="dlgModal" class="modal" hidden style="z-index:40">
   <form class="mbox" id="dlgForm" style="max-width:420px">
     <p id="dlgMsg" style="margin:0 0 10px;font-weight:700"></p>
@@ -385,6 +446,27 @@ details.more .opts label{margin:4px 0 0}
     </div>
   </div>
 </div>
+<div id="cutModal" class="modal" hidden>
+  <div class="mbox">
+    <h3>Ritocca lo scontorno</h3>
+    <p class="note">Passa il dito (o il mouse) sulla foto. «Togli» cancella lo sfondo rimasto, «Aggiungi» rimette parti del prodotto. In trasparenza vedi la foto originale.</p>
+    <div class="cvwrap" style="background:#222"><canvas id="cecv" style="max-width:100%;max-height:56vh;display:block;touch-action:none;cursor:crosshair"></canvas></div>
+    <div class="seg" id="ceMode" style="margin-top:10px"><button type="button" data-v="del">Togli</button><button type="button" data-v="add">Aggiungi</button></div>
+    <label>Grandezza del pennello</label><input type="range" id="ceSize" min="1" max="12" step="0.5" value="4">
+    <div class="row3" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr"><button id="ceReset">Ricomincia</button><button id="ceClose">Chiudi</button><button id="ceDone" class="primary">Fatto</button></div>
+  </div>
+</div>
+<div id="eraseModal" class="modal" hidden>
+  <div class="mbox" style="width:min(96vw,560px)">
+    <h3>🪄 Gomma magica</h3>
+    <p class="note" id="geInfo" aria-live="polite"></p>
+    <div class="cvwrap"><canvas id="gecv" style="max-width:100%;max-height:56vh;display:block;touch-action:none;cursor:crosshair"></canvas></div>
+    <label>Grandezza del pennello</label><input type="range" id="geSize" min="0.8" max="10" step="0.2" value="3">
+    <div class="row3" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr"><button id="geClear">Togli segni</button><button id="geUndo">Indietro</button><button id="gePeek" style="touch-action:none">Confronta</button></div>
+    <button id="geRun" class="primary" style="width:100%;margin-top:8px">Cancella l'oggetto segnato</button>
+    <div class="row" style="margin-top:8px"><button id="geClose">Chiudi</button><button id="geDone" class="primary">Fatto</button></div>
+  </div>
+</div>
 <div id="toast" class="toast" hidden></div>
 
 <script src="vendor/mp4-muxer.js"></script>
@@ -396,8 +478,8 @@ details.more .opts label{margin:4px 0 0}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Versione dell'app: si vede nella barra del titolo e accanto al nome nell'app. Aumenta a ogni nuova funzione.
-const APP_VERSION = '1.8';
-const APP_NOTE = 'sottotitoli da testo, anteprima più fluida, sincronizzazione dei modelli di stile';
+const APP_VERSION = '2.5.1';
+const APP_NOTE = 'foto più belle in automatico: inquadratura del prodotto, effetto ritratto con sfondo sfocato, luce e colori migliorati';
 document.title = 'Video Creator ' + APP_VERSION;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -411,6 +493,50 @@ function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms);
 }
+
+
+/* ---------- Barra di avanzamento delle operazioni lunghe ---------- */
+function opStart(title, txt) { $('#opTitle').textContent = title; $('#opTxt').textContent = txt || ''; $('#opCard').classList.add('ind'); $('#opBar').style.width = ''; $('#opCard').hidden = false; }
+function opSet(frac, txt) {
+  const c = $('#opCard'); if (c.hidden) c.hidden = false;
+  if (frac == null) { c.classList.add('ind'); $('#opBar').style.width = ''; } else { c.classList.remove('ind'); $('#opBar').style.width = (clamp(frac, 0, 1) * 100).toFixed(1) + '%'; }
+  if (txt != null) $('#opTxt').textContent = txt;
+}
+function opEnd(msg, ms) { $('#opCard').hidden = true; if (msg) toast(msg, ms || 4000); }
+const tick = () => new Promise(r => setTimeout(r, 30));
+const fmtMB = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+
+/* ---------- Guida e aiuto ---------- */
+const GUIDE = [
+  { id: 'inizio', title: 'Primi passi', tab: null, html: `<ol><li>Premi <b>+ Nuovo progetto</b> e dai un nome (per esempio il nome del prodotto o dell'evento).</li><li>Nella scheda <b>Foto</b> premi <b>Aggiungi foto</b> e scegli le immagini. Puoi aggiungere anche brevi <b>clip video</b>.</li><li>Scegli il formato in <b>Stile</b>: <b>9:16</b> per storie, Reels e TikTok, <b>16:9</b> per YouTube, Facebook e TV.</li><li>Se vuoi, aggiungi la musica nella scheda <b>Audio</b>.</li><li>In <b>Esporta</b> premi «Crea il video», poi <b>Salva</b> o <b>Condividi</b>.</li></ol><p>Tutto resta sul tuo dispositivo: foto, musica e progetti non vengono caricati su nessun server (la sincronizzazione è facoltativa e cifrata).</p>` },
+  { id: 'foto', title: 'Scheda Foto: titoli, testi, inquadratura', tab: 'foto', html: `<ul><li><b>Ordine</b>: trascina le schede o usa le frecce per spostare le foto.</li><li><b>Titolo e sottotitolo</b>: tocca una foto per aprirla e scrivere i testi. La posizione (alto, centro, basso) si cambia per tutto il video in Stile, o per la singola foto qui.</li><li><b>Inquadratura</b>: premi il pulsante dell'inquadratura per scegliere con il dito il punto da ingrandire e lo zoom.</li><li><b>Durata</b>: ogni foto può durare un tempo diverso. La durata di partenza si imposta in Stile.</li><li><b>Filtri colore</b>: otto filtri, per tutto il video o per una sola foto.</li><li><b>Clip video</b>: scegli il punto di inizio e la durata. L'audio originale della clip non viene usato.</li><li><b>Testi extra</b>: fino a 4 testi liberi per elemento, con posizione, dimensione e colore.</li><li><b>Scheda finale</b>: attivala per chiudere con logo, titolo, contatti e invito all'azione.</li></ul>` },
+  { id: 'stile', title: 'Scheda Stile: modelli, colori, logo', tab: 'stile', html: `<ul><li><b>Modelli</b>: otto modelli pronti. «Applica» cambia formato, ritmo, movimento, transizione, colori e carattere in un colpo. Con «Salva come modello» crei i tuoi.</li><li><b>Ritmo e movimento</b>: durata di partenza, tipo di movimento (zoom, scorrimento) e transizione tra le foto.</li><li><b>Colori e carattere</b>: scegli una combinazione e uno dei caratteri incorporati.</li><li><b>Logo</b>: carica un'immagine (meglio PNG con sfondo trasparente), scegli l'angolo e la grandezza.</li><li><b>Animazione dei testi</b>: entrata, uscita, durata e ritardo per tutti i testi del video (vedi «Testi animati»).</li></ul>` },
+  { id: 'audio', title: 'Scheda Audio: musica, voce, ritmo', tab: 'audio', html: `<ul><li><b>Musica</b>: carica un file audio tuo. Usa solo musica di cui hai i diritti (se pubblichi sui social, attenzione alle regole sul diritto d'autore).</li><li><b>Ritmo</b>: premi «Analizza il ritmo». L'app trova i battiti al minuto e con «Durate a tempo» fa durare ogni foto 2, 4 o 8 battiti. Se il valore sembra doppio o dimezzato, usa «Dimezza» o «Raddoppia».</li><li><b>Voce fuori campo</b>: premi «Registra». Usa le cuffie e parla vicino al microfono. Puoi spostare l'inizio della voce e il volume.</li><li><b>Musica sotto la voce</b>: l'app abbassa la musica mentre parli; il livello si regola.</li></ul>` },
+  { id: 'sott', title: 'Sottotitoli', tab: 'audio', html: `<ol><li>Nella scheda Audio, sezione <b>Sottotitoli</b>, scrivi o incolla il testo.</li><li>Premi «Crea i sottotitoli dal testo»: l'app li divide in frasi brevi e li distribuisce sulla durata della voce (o del video).</li><li>Correggi testo, inizio e fine di ogni frase se serve. Scegli la posizione.</li></ol><p>I sottotitoli non si ricavano dalla voce da soli: il testo lo scrivi tu.</p>` },
+  { id: 'esporta', title: 'Esportare e condividere', tab: 'esporta', html: `<ul><li><b>MP4 veloce</b> (consigliato): il video si crea più veloce del tempo reale, con durata corretta. Tieni l'app aperta e lo schermo acceso fino alla fine.</li><li><b>MP4 in tempo reale</b>: più compatibile, ma richiede quanto dura il video. Se il veloce non funziona, l'app passa da sola a questo.</li><li><b>720p o 1080p</b>: 1080p è più nitido ma più pesante e più lento.</li><li>Per Instagram, TikTok e WhatsApp scegli 9:16; per YouTube 16:9. Su Android usa <b>Condividi</b> per mandare il video direttamente all'app.</li><li>Se un social rifiuta il file, rifallo con «MP4 in tempo reale».</li></ul>` },
+  { id: 'backup', title: 'Backup e sincronizzazione', tab: null, html: `<ul><li><b>Backup</b>: «Salva backup completo» crea un file con tutti i progetti. Conservalo fuori dal telefono (Drive, PC). «Importa da file» lo riporta in app. Durante l'operazione vedi una barra di avanzamento.</li><li><b>Sincronizzazione</b>: collega un repository GitHub privato (istruzioni nel riquadro apposito). Da quel momento i progetti si allineano da soli. In alto, accanto alla versione, vedi lo stato: ⟳ in corso, ✓ aggiornato, ⚠ errore.</li><li>Se elimini un progetto su un dispositivo, sparisce anche dagli altri: tieni ogni tanto un backup.</li></ul>` },
+  { id: 'app', title: 'Installare l\'app sul telefono', tab: null, html: `<ul><li>Android (Chrome): menu ⋮ in alto a destra, poi <b>Installa app</b> o <b>Aggiungi a schermata Home</b>. Oppure il pulsante «Installa» nella pagina iniziale, se compare.</li><li>PC (Chrome o Edge): icona di installazione nella barra dell'indirizzo.</li><li>Dopo un aggiornamento dell'app, chiudila e riaprila (a volte due volte) per vedere la nuova versione in alto.</li></ul>` },
+  { id: 'guai', title: 'Se qualcosa non va', tab: null, html: `<ul><li><b>Il database è occupato</b>: chiudi tutte le altre schede e finestre di Video Creator (anche l'app installata) e riprova.</li><li><b>Non vedo la versione nuova</b>: chiudi e riapri l'app due volte; se serve, cancella i dati di navigazione del sito dopo aver fatto un backup.</li><li><b>Il video non si crea</b>: prova «MP4 in tempo reale» e abbassa la risoluzione a 720p.</li><li><b>Anteprima a scatti</b>: normale su telefoni lenti; l'app abbassa da sola la qualità dell'anteprima, il video finale resta nitido.</li><li><b>Sincronizzazione in errore</b>: leggi il messaggio sotto «Sincronizzazione». Token scaduto: creane uno nuovo e ricollega. Frase segreta diversa: usa quella del primo dispositivo.</li><li><b>Spazio finito</b>: elimina progetti vecchi dopo un backup; vedi lo spazio usato nel riquadro Backup.</li></ul>` },
+  { id: 'anim', title: 'Testi animati, intro e chiusure', tab: 'foto', html: `<ul><li><b>Per tutto il video</b>: scheda <b>Stile</b> → «Animazione dei testi». Scegli l'<b>entrata</b> (dissolvenza, scorrimento, zoom morbido, macchina da scrivere, parola per parola, rimbalzo, sottolineatura, evidenziatore, contatore…), l'<b>uscita</b>, la <b>durata</b> (corta, media, lunga) e il <b>ritardo</b> dall'inizio della foto.</li><li><b>Per una sola foto o un solo testo</b>: scheda Foto → «Inquadratura, filtro, testi extra, animazioni…». «Come nello stile» segue la scelta generale.</li><li><b>Contatore</b>: fa salire da 0 i numeri del testo, per esempio «Solo 49,90 €» o «-30%».</li><li>Ogni scelta mostra subito una <b>piccola anteprima</b> sotto i comandi; «▶ Prova l'animazione» la ripete.</li><li><b>Sottotitoli</b>: scheda Audio → «Animazione dei sottotitoli»; il ritardo parte dall'inizio di ogni frase.</li><li><b>Intro e chiusure animate</b>: scheda Foto → scegli il tipo (logo, nome e slogan, offerta, contatti) e dove metterla, poi «+ Aggiungi scheda animata». Usa da sola logo, colori e carattere del brand; i testi si cambiano nella scheda.</li><li>I <b>modelli</b> propongono un'animazione adatta, che puoi cambiare dopo averli applicati.</li><li>I progetti creati prima della 2.2 restano identici (animazione «Classica»), finché non scegli altro.</li></ul>` },
+  { id: 'auto', title: 'Foto più belle in automatico', tab: 'foto', html: `<ul><li><b>🎯 Inquadra il prodotto</b>: l'app trova il soggetto principale e lo mette al centro. Vale sia in 9:16 sia in 16:9, così cambiando formato il prodotto non viene tagliato. Poi puoi ritoccare con «Inquadratura…». Il movimento «Scorri» non segue questo centro: usa uno zoom o «Fermo».</li><li><b>☀ Migliora luce e colori</b>: corregge foto scure, spente o con dominanti di colore (livelli, bilanciamento del bianco, luminosità). Non usa l'IA ed è istantaneo; si toglie premendo di nuovo.</li><li><b>Effetto ritratto</b>: sfoca lo sfondo e lascia nitido il soggetto, come la modalità ritratto del telefono. Scegli leggero, medio o forte.</li><li>In alto nella scheda Foto ci sono <b>«Inquadra tutti i prodotti»</b> e <b>«Migliora tutte le foto»</b>.</li><li>Inquadratura ed effetto ritratto usano lo stesso modello dello scontorno: se non l'hai mai usato, la prima volta lo scarica (circa 18 MB, serve internet). Le foto non escono dal dispositivo.</li><li>A voce: «inquadra tutti i prodotti», «migliora le foto», «effetto ritratto forte sulla foto 2», «togli l'effetto ritratto».</li></ul>` },
+  { id: 'gomma', title: 'Gomma magica: cancellare un oggetto', tab: 'foto', html: `<ul><li>Scheda Foto → apri «Inquadratura, filtro, testi extra, animazioni…» della foto → <b>🪄 Gomma magica</b>.</li><li>Passa il dito sull'oggetto da cancellare (una persona sullo sfondo, un cavo, una macchia, un cartello). Coprilo tutto, con un po' di margine. Poi premi <b>«Cancella l'oggetto segnato»</b>: l'IA ricostruisce lo sfondo.</li><li>Se resta qualcosa, ripassa e premi di nuovo. <b>Indietro</b> annulla l'ultima cancellazione, <b>Confronta</b> (tienilo premuto) mostra la foto di partenza, <b>Fatto</b> salva.</li><li>La foto originale resta conservata: <b>«Ripristina originale»</b> la rimette quando vuoi.</li><li>La prima volta scarica il modello (circa 28 MB, serve internet), poi funziona offline. La foto non esce mai dal dispositivo.</li><li>Va molto bene con oggetti piccoli o medi su sfondi semplici (cielo, muro, pavimento, prato, tavolo). Con oggetti grandi o sfondi complessi può lasciare zone sfocate: cancella a piccoli pezzi.</li><li>Se la foto era scontornata, dopo la gomma rifai lo scontorno.</li><li>A voce: «cancella un oggetto dalla foto 2», «ripristina la foto originale 2».</li><li>Modello: MI-GAN di Picsart AI Research (ICCV 2023), licenza MIT.</li></ul>` },
+  { id: 'scont', title: 'Scontornare i prodotti', tab: 'foto', html: `<ul><li>Scheda Foto → apri «Inquadratura, filtro, testi extra, animazioni…» della foto → <b>✂ Scontorna (IA)</b>. L'app trova il prodotto e toglie lo sfondo. La foto originale resta intatta.</li><li>La <b>prima volta</b> scarica il modello (circa 18 MB, serve internet). Poi funziona anche offline. La foto <b>non esce mai</b> dal dispositivo.</li><li><b>Sfondo tinta unita</b>: più veloce e senza IA, per prodotti fotografati su un fondo bianco o di un solo colore. Le ombre sotto l'oggetto possono restare: toglile con il pennello.</li><li><b>🖌 Ritocca</b>: con «Togli» cancelli lo sfondo rimasto, con «Aggiungi» rimetti parti del prodotto. «Ricomincia» annulla i tratti.</li><li><b>Dietro il prodotto</b>: sfumatura con i colori del brand, colore di sfondo del brand, foto originale sfocata, bianco o nero. Il prodotto ha una leggera ombra.</li><li>«Usa la foto scontornata» spento = torna l'originale, senza perdere lo scontorno.</li><li>Funziona meglio con oggetti ben staccati dallo sfondo (bottiglie, scarpe, borse, piatti). Fatica con capelli, vetro trasparente e oggetti dello stesso colore dello sfondo.</li><li>A voce: «scontorna la foto 2», «scontorna tutte le foto», «sfondo del prodotto sfocato», «togli lo scontorno della foto 2».</li></ul>` },
+  { id: 'voce', title: 'Assistente vocale', tab: null, html: `<ul><li>Tocca il pulsante 🎤 in basso a destra, poi «Parla» e di' un comando, per esempio «vai alla scheda audio», «filtro caldo», «durata 3 secondi», «anima il titolo con macchina da scrivere», «aggiungi intro con logo», «scontorna la foto 2», «cancella un oggetto dalla foto 2», «migliora le foto», «esporta il video». «Aiuto» mostra l'elenco.</li><li>Puoi anche <b>scrivere</b> il comando nella casella.</li><li>Capisce solo comandi per usare l'app. Aggiungere foto o musica resta manuale. Le eliminazioni chiedono conferma.</li><li><b>Privacy</b>: il riconoscimento della voce lo fa il browser. Se il dispositivo non può farlo da solo, l'app ti chiede il permesso prima di usare il servizio vocale online del browser, che riceve l'audio del comando.</li></ul>` },
+  { id: 'privacy', title: 'Privacy', tab: null, html: `<p>Foto, musica, voce e progetti restano nel browser del tuo dispositivo. Nessun account, nessun server nostro. Con la sincronizzazione i dati vanno solo nel tuo repository GitHub privato, cifrati con la tua frase segreta, che non lascia mai il dispositivo.</p>` }
+];
+function renderGuide() {
+  $('#guideBox').innerHTML = GUIDE.map(g => `<details class="gsec"><summary>${g.title}</summary>${g.html}</details>`).join('');
+}
+renderGuide();
+$('#btnHelp').onclick = () => {
+  const tab = ($('.tabs button.on') || {}).dataset ? $('.tabs button.on').dataset.tab : 'foto';
+  const items = GUIDE.filter(g => g.tab === tab || (tab === 'audio' && g.id === 'sott') || ((tab === 'stile' || tab === 'audio') && g.id === 'anim'));
+  $('#helpTitle').textContent = 'Aiuto: scheda ' + ({ foto: 'Foto', stile: 'Stile', audio: 'Audio', esporta: 'Esporta' }[tab] || '');
+  $('#helpBody').innerHTML = items.map(g => `<h4 style="margin:12px 0 4px">${g.title}</h4>${g.html}`).join('') + '<p class="note">La guida completa è nella pagina iniziale.</p>';
+  $('#helpModal').hidden = false;
+};
+$('#helpClose').onclick = () => { $('#helpModal').hidden = true; };
+$('#helpModal').addEventListener('click', e => { if (e.target.id === 'helpModal') $('#helpModal').hidden = true; });
 
 /* ---------- Finestre di dialogo dell'app (al posto di prompt/confirm, che su alcuni telefoni non funzionano) ---------- */
 function askDialog(msg, value, isText) {
@@ -502,6 +628,42 @@ const PRESETS = [
   { n: 'Bosco',   c1: '#3ddc84', c2: '#f4fff8', bg: '#0b1f14' },
   { n: 'Notte',   c1: '#ffffff', c2: '#ffffff', bg: '#000000' }
 ];
+/* ---------- Testi animati (2.2) ----------
+   Ogni animazione è una formula che dipende SOLO dall'istante del fotogramma:
+   anteprima ed esportazione disegnano esattamente gli stessi fotogrammi. */
+const ANIM_IN = {
+  none: 'Nessuna (compare subito)', fade: 'Dissolvenza', up: 'Scorrimento dal basso', down: 'Scorrimento dall\'alto',
+  left: 'Scorrimento da sinistra', right: 'Scorrimento da destra', zoom: 'Zoom morbido', type: 'Macchina da scrivere',
+  words: 'Parola per parola', bounce: 'Rimbalzo', underline: 'Sottolineatura che si disegna', highlight: 'Evidenziatore',
+  counter: 'Contatore (numeri e prezzi)', classic: 'Classica (come prima della 2.2)'
+};
+const ANIM_OUT = {
+  none: 'Nessuna (resta fino al cambio foto)', fade: 'Dissolvenza', up: 'Scorrimento verso l\'alto', down: 'Scorrimento verso il basso',
+  left: 'Scorrimento verso sinistra', right: 'Scorrimento verso destra', zoom: 'Zoom morbido', type: 'Cancella lettera per lettera', words: 'Parola per parola'
+};
+const ADUR = { s: 0.4, m: 0.7, l: 1.2 }, ADUR_L = { s: 'Corta', m: 'Media', l: 'Lunga' };
+const ANIM_DEF = { in: 'fade', out: 'fade', dur: 'm', delay: 0.2 };      // testi nuovi
+const ANIM_LEGACY = { in: 'classic', out: 'none', dur: 'm', delay: 0.2 }; // progetti creati prima della 2.2: aspetto identico a prima
+const ANIM_OFF = { in: 'none', out: 'none', dur: 'm', delay: 0 };        // sottotitoli dei progetti vecchi
+const ANIM_SUB_DEF = { in: 'fade', out: 'fade', dur: 'm', delay: 0 };    // sottotitoli nuovi
+const MOVE_STYLES = ['fade', 'up', 'down', 'left', 'right', 'zoom', 'bounce'];
+function sanAnim(a) {
+  if (!a || typeof a !== 'object') return null;
+  return { in: ok_(a.in, Object.keys(ANIM_IN), 'fade'), out: ok_(a.out, Object.keys(ANIM_OUT), 'none'), dur: ok_(a.dur, ['s', 'm', 'l'], 'm'), delay: num_(a.delay, 0, 5, 0.2) };
+}
+// Schede animate di apertura e chiusura: usano logo, colori e carattere del brand
+const CARD_T = {
+  logo:    { icon: '✨', label: 'Logo che compare', dur: 3, f: [['title', 'Nome (facoltativo)', 60], ['text', 'Frase breve (facoltativa)', 80]] },
+  slogan:  { icon: '💬', label: 'Nome e slogan', dur: 3.5, f: [['title', 'Nome dell\'attività', 60], ['text', 'Slogan', 80]] },
+  offer:   { icon: '🏷️', label: 'Offerta e prezzo', dur: 4, f: [['title', 'Titolo (es. Solo questa settimana)', 60], ['text', 'Prezzo o numero (es. 49,90 €)', 30], ['extra', 'Etichetta (es. -30%)', 20]] },
+  contact: { icon: '📞', label: 'Contatti e invito all\'azione', dur: 4.5, f: [['title', 'Titolo (es. Vieni a trovarci)', 60], ['lines', 'Contatti (una riga ciascuno, massimo 4)', 200, 1], ['extra', 'Invito all\'azione (es. Prenota ora)', 30]] }
+};
+function sanCards(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 8).map(c => ({
+    id: uid(), kind: 'card', type: ok_(c && c.type, Object.keys(CARD_T), 'logo'), at: ok_(c && c.at, ['start', 'end'], 'start'),
+    title: txt_(c && c.title, 60), text: txt_(c && c.text, 80), lines: txt_(c && c.lines, 200), extra: txt_(c && c.extra, 30), dur: num_(c && c.dur, 1.5, 10, 3.5)
+  }));
+}
 const newProject = name => ({
   id: uid(), name, created: Date.now(), updated: Date.now(),
   format: '9:16', res: 720, fmt: 'auto',
@@ -511,9 +673,10 @@ const newProject = name => ({
   music: null, musicName: '', musicVol: 80,
   musicStart: 0, bpm: 0,
   voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35,
-  filter: 'none', textPos: 'bottom',
+  filter: 'none', textPos: 'bottom', tanim: { ...ANIM_DEF },
   end: { on: false, title: '', lines: '', sub: '', dur: 3 },
-  sub: { on: false, text: '', pos: 'bottom', cues: [] },
+  sub: { on: false, text: '', pos: 'bottom', cues: [], anim: { ...ANIM_SUB_DEF } },
+  cards: [],
   slides: []
 });
 // Rende compatibili i progetti creati con versioni precedenti
@@ -523,6 +686,10 @@ function normalizeProject(p) {
   p.end = { on: false, title: '', lines: '', sub: '', dur: 3, ...(p.end || {}) };
   p.sub = { on: false, text: '', pos: 'bottom', cues: [], ...(p.sub || {}) };
   if (!Array.isArray(p.sub.cues)) p.sub.cues = [];
+  // 2.2: i progetti vecchi tengono l'aspetto di prima (testi "classici", sottotitoli fermi)
+  if (!p.tanim || typeof p.tanim !== 'object') p.tanim = { ...ANIM_LEGACY };
+  if (!p.sub.anim || typeof p.sub.anim !== 'object') p.sub.anim = { ...ANIM_OFF };
+  if (!Array.isArray(p.cards)) p.cards = [];
   const AD = { musicStart: 0, bpm: 0, voice: null, voiceName: '', voiceDur: 0, voiceVol: 100, voiceOffset: 0, duckOn: true, duckLevel: 35 };
   for (const [k, v] of Object.entries(AD)) if (p[k] === undefined) p[k] = v;
   return p;
@@ -593,12 +760,15 @@ const fontStr = (k, s, weightOverride) => {
   return f;
 };
 function timeline(p) {
-  let t = 0;
-  const items = p.slides.map(s => { const dur = s.dur || p.defaultDur; const it = { s, start: t, dur }; t += dur; return it; });
-  if (p.end && p.end.on && items.length) {
-    const dur = p.end.dur || 3;
-    items.push({ s: { id: '__end', end: true }, start: t, dur }); t += dur;
-  }
+  let t = 0; const items = [];
+  const add = (s, dur) => { items.push({ s, start: t, dur }); t += dur; };
+  const cards = Array.isArray(p.cards) ? p.cards : [];
+  cards.filter(c => c.at !== 'end').forEach(c => add(c, c.dur || 3));   // intro animate
+  p.slides.forEach(s => add(s, s.dur || p.defaultDur));
+  cards.filter(c => c.at === 'end').forEach(c => add(c, c.dur || 3));   // chiusure animate
+  if (p.end && p.end.on && items.length) add({ id: '__end', end: true }, p.end.dur || 3);
+  // durata della transizione in uscita di ogni elemento (le uscite dei testi finiscono prima che inizi)
+  items.forEach((it, i) => { const nx = items[i + 1]; it.tdOut = nx && p.transition !== 'none' ? Math.min(p.td, it.dur * 0.5, nx.dur * 0.5) : 0; });
   return { items, total: t };
 }
 function wrapText(ctx, text, maxW, maxLines) {
@@ -679,24 +849,218 @@ function drawText(ctx, p, s, W, H, a) {
   }
   ctx.restore();
 }
-// Testi extra liberi: ognuno con posizione, dimensione e colore propri
-function drawExtras(ctx, p, s, W, H, a) {
-  if (!s.texts || !s.texts.length || a <= 0) return;
-  const m = Math.min(W, H), B = p.brand;
-  ctx.save(); ctx.globalAlpha *= a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+/* ---------- Motore delle animazioni dei testi ---------- */
+const eOut = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3), eIn = x => Math.pow(clamp(x, 0, 1), 3);
+const eBack = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.70158 * x * x * x + 1.70158 * x * x; };
+const animUnits = lines => { const s = lines.join(' '); return { chars: Array.from(s.replace(/\s/g, '')).length, words: s.split(/\s+/).filter(Boolean).length }; };
+// Quanto dura l'entrata e l'uscita; se non c'è tempo a sufficienza si accorciano in proporzione
+function animTiming(a, u, w0, w1) {
+  const base = ADUR[a.dur] || ADUR.m;
+  const len = k => k === 'type' ? clamp(u.chars * ({ s: 0.035, m: 0.06, l: 0.1 }[a.dur] || 0.06), 0.3, 4)
+    : k === 'words' ? clamp(u.words * ({ s: 0.12, m: 0.2, l: 0.32 }[a.dur] || 0.2), 0.3, 4)
+    : k === 'counter' ? ({ s: 0.6, m: 1.1, l: 1.8 }[a.dur] || 1.1)
+    : (k === 'underline' || k === 'highlight') ? base * 1.4 : k === 'bounce' ? base * 1.15 : base;
+  let dIn = a.in === 'none' ? 0 : len(a.in), dOut = a.out === 'none' ? 0 : len(a.out);
+  const avail = Math.max(0.2, w1 - w0);
+  if (dIn + dOut > avail * 0.85) { const k = avail * 0.85 / (dIn + dOut); dIn *= k; dOut *= k; }
+  return { dIn, dOut };
+}
+// Stato dell'animazione all'istante lt (secondi dall'inizio dell'elemento): null = testo non visibile
+function animState(a, u, lt, w0, w1) {
+  w0 = Math.min(w0, Math.max(0, w1 - 0.4));
+  const { dIn, dOut } = animTiming(a, u, w0, w1);
+  if (lt < w0) return null;
+  const pin = dIn > 0 ? clamp((lt - w0) / dIn, 0, 1) : 1;
+  const pout = dOut > 0 ? clamp((lt - (w1 - dOut)) / dOut, 0, 1) : 0;
+  if (pout >= 1) return null;
+  return { pin, pout, dIn, dOut, lt };
+}
+// Trasparenza, spostamento e scala dell'intero blocco di testo
+function animXform(a, st, m) {
+  const ei = eOut(st.pin), eo = eIn(st.pout), D = m * 0.05; let al = 1, dx = 0, dy = 0, sc = 1;
+  switch (a.in) {
+    case 'fade': al = ei; break;
+    case 'up': al = ei; dy = (1 - ei) * D; break;
+    case 'down': al = ei; dy = -(1 - ei) * D; break;
+    case 'left': al = ei; dx = -(1 - ei) * D; break;
+    case 'right': al = ei; dx = (1 - ei) * D; break;
+    case 'zoom': al = ei; sc = 0.82 + 0.18 * ei; break;
+    case 'bounce': al = clamp(st.pin * 4, 0, 1); sc = 0.5 + 0.5 * eBack(st.pin); break;
+    case 'counter': al = clamp(st.pin * 4, 0, 1); sc = 0.9 + 0.1 * ei; break;
+  }
+  switch (a.out) {
+    case 'fade': al *= 1 - eo; break;
+    case 'up': al *= 1 - eo; dy -= eo * D; break;
+    case 'down': al *= 1 - eo; dy += eo * D; break;
+    case 'left': al *= 1 - eo; dx -= eo * D; break;
+    case 'right': al *= 1 - eo; dx += eo * D; break;
+    case 'zoom': al *= 1 - eo; sc *= 1 - 0.18 * eo; break;
+  }
+  return { al, dx, dy, sc };
+}
+// Contatore: riconosce numeri all'italiana (49,90 · 1.299 · 2.500,00) e li fa salire da 0 mantenendo il formato
+function numFmt(raw) {
+  const hasC = raw.includes(','), hasD = raw.includes('.'); let dec = '', th = '';
+  if (hasC && hasD) { dec = raw.lastIndexOf(',') > raw.lastIndexOf('.') ? ',' : '.'; th = dec === ',' ? '.' : ','; }
+  else if (hasC) { if (raw.split(',').length === 2) dec = ','; else th = ','; }
+  else if (hasD) { const pp = raw.split('.'); if (pp.length === 2 && pp[1].length !== 3) dec = '.'; else th = '.'; }
+  let ip = raw, fp = '';
+  if (dec) { const k = raw.lastIndexOf(dec); ip = raw.slice(0, k); fp = raw.slice(k + 1); }
+  const nd = fp.length, val = (parseInt(ip.replace(/[.,]/g, ''), 10) || 0) + (nd ? parseInt(fp, 10) / Math.pow(10, nd) : 0);
+  return p => {
+    const s = (val * p).toFixed(nd).split('.'); let a = s[0];
+    if (th) a = a.replace(/\B(?=(\d{3})+(?!\d))/g, th);
+    return a + (nd ? dec + s[1] : '');
+  };
+}
+const countText = (s, p) => p >= 1 ? s : String(s).replace(/\d+(?:[.,]\d+)*/g, raw => numFmt(raw)(p));
+// Disegna righe già impaginate (stessa impaginazione del testo fermo) con l'animazione scelta.
+// o = { lines, cx, top, fs, lh, font, color, shadow, a, st, m, accent, hiText }
+function drawAnimLines(ctx, o) {
+  const { lines, cx, top, fs, lh, a, st } = o;
+  if (!st || !lines.length) return;
+  const xf = animXform(a, st, o.m), h = lines.length * lh;
+  if (xf.al <= 0.002) return;
+  ctx.save();
+  ctx.globalAlpha *= xf.al;
+  const cy = top + h / 2;
+  ctx.translate(cx + xf.dx, cy + xf.dy); if (xf.sc !== 1) ctx.scale(xf.sc, xf.sc); ctx.translate(-cx, -cy);
+  ctx.font = o.font; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const ws = lines.map(l => ctx.measureText(l).width);
+  let color = o.color, shadow = o.shadow;
+  if (a.in === 'highlight') {   // l'evidenziatore si allunga dietro ogni riga, poi compare il testo
+    const pr = eOut(st.pin / 0.7), pad = fs * 0.22;
+    ctx.fillStyle = hexA(o.accent, 0.92);
+    lines.forEach((l, i) => { const bl = top + fs * 0.95 + i * lh; ctx.fillRect(cx - ws[i] / 2 - pad, bl - fs * 0.86, (ws[i] + pad * 2) * pr, fs * 1.1); });
+    color = o.hiText; shadow = null; ctx.globalAlpha *= clamp(st.pin * 3, 0, 1);
+  } else if (a.in === 'underline') ctx.globalAlpha *= clamp(st.pin * 3, 0, 1);
+  const setSh = on => { if (on && shadow) { ctx.shadowColor = shadow; ctx.shadowBlur = fs * 0.18; ctx.shadowOffsetY = fs * 0.04; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } };
+  setSh(true); ctx.fillStyle = color;
+  const total = lines.reduce((n, l) => n + Array.from(l).length, 0);
+  let nChars = Infinity;
+  if (a.in === 'type') nChars = Math.floor(st.pin * total);
+  if (a.out === 'type') nChars = Math.min(nChars, Math.ceil((1 - st.pout) * total));
+  const useWords = a.in === 'words' || a.out === 'words';
+  const NW = useWords ? lines.reduce((n, l) => n + l.split(' ').length, 0) : 0;
+  let gw = 0, gc = 0, cur_ = null;
+  lines.forEach((ln, i) => {
+    const bl = top + fs * 0.95 + i * lh;
+    if (useWords) {
+      const x0 = cx - ws[i] / 2; let off = 0;
+      for (const wd of ln.split(' ')) {
+        let wa = 1, wy = 0;
+        if (a.in === 'words') { const p = eOut((st.pin * (NW + 1.5) - gw) / 1.5); wa = p; wy = (1 - p) * fs * 0.35; }
+        if (a.out === 'words') { const p = eIn((st.pout * (NW + 1.5) - (NW - 1 - gw)) / 1.5); wa *= 1 - p; wy -= p * fs * 0.3; }
+        if (wa > 0.002) { ctx.save(); ctx.globalAlpha *= wa; ctx.fillText(wd, x0 + ctx.measureText(ln.slice(0, off)).width, bl + wy); ctx.restore(); }
+        off += wd.length + 1; gw++;
+      }
+    } else if (nChars < Infinity) {
+      const ch = Array.from(ln), k = clamp(nChars - gc, 0, ch.length), x0 = cx - ws[i] / 2;
+      if (k > 0) { const sub = ch.slice(0, k).join(''); ctx.fillText(sub, x0, bl); cur_ = { x: x0 + ctx.measureText(sub).width, bl }; }
+      else if (i === 0) cur_ = { x: x0, bl };
+      gc += ch.length;
+    } else {
+      const txt = a.in === 'counter' ? countText(ln, eOut(st.pin)) : ln;
+      const w = a.in === 'counter' ? ctx.measureText(txt).width : ws[i];
+      ctx.fillText(txt, cx - w / 2, bl);
+    }
+    if (a.in === 'underline') {   // la linea d'accento si disegna da sinistra a destra
+      setSh(false); ctx.fillStyle = o.accent;
+      ctx.fillRect(cx - ws[i] / 2, bl + fs * 0.14, ws[i] * eOut((st.pin - 0.2) / 0.8), Math.max(2, fs * 0.07));
+      ctx.fillStyle = color; setSh(true);
+    }
+  });
+  // cursore della macchina da scrivere (lampeggia: dipende solo dal tempo)
+  if (a.in === 'type' && st.pin < 1 && cur_ && Math.floor(st.lt * 3) % 2 === 0) { setSh(false); ctx.fillRect(cur_.x + fs * 0.04, cur_.bl - fs * 0.78, Math.max(2, fs * 0.06), fs * 0.9); }
+  ctx.restore();
+}
+// Lo stile della "pillola" (invito all'azione) segue quello del titolo, con le varianti adatte a un pulsante
+const pillAnim = a => ({ ...a, in: ({ type: 'fade', words: 'fade', underline: 'fade', highlight: 'zoom' })[a.in] || a.in, out: ({ type: 'fade', words: 'fade' })[a.out] || a.out });
+function drawAnimPill(ctx, text, cx, top, f, pw, ph, bg, fg, font, a, st, m) {
+  if (!st) return; const xf = animXform(a, st, m); if (xf.al <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= xf.al; const cy = top + ph / 2;
+  ctx.translate(cx + xf.dx, cy + xf.dy); if (xf.sc !== 1) ctx.scale(xf.sc, xf.sc); ctx.translate(-cx, -cy);
+  pill(ctx, cx - pw / 2, top, pw, ph, bg);
+  ctx.font = font; ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(a.in === 'counter' ? countText(text, eOut(st.pin)) : text, cx, cy + f * 0.04);
+  ctx.restore();
+}
+// Fine della "finestra" in cui il testo è visibile: con un'uscita, finisce prima della transizione
+const animEnd = (a, it) => a.out === 'none' ? it.dur : Math.max(0.4, it.dur - (it.tdOut || 0));
+// Titolo + invito all'azione animati (stessa impaginazione del testo classico)
+function drawTextAnim(ctx, p, it, lt, W, H, an) {
+  const s = it.s; if (!s.title && !s.sub) return;
+  const m = Math.min(W, H), B = p.brand, pos = TEXTPOS.includes(s.tpos) ? s.tpos : p.textPos, fs = m * 0.075;
+  ctx.save(); ctx.textAlign = 'center';
+  let lines = [];
+  if (s.title) { ctx.font = fontStr(B.font, fs); lines = wrapText(ctx, s.title, W * 0.84, 3); }
+  const titleH = lines.length * fs * 1.16;
+  let f = m * 0.042, ph = 0, pw = 0;
+  if (s.sub) {
+    ctx.font = fontStr(B.font, f);
+    while (ctx.measureText(s.sub).width > W * 0.8 && f > m * 0.02) { f *= 0.92; ctx.font = fontStr(B.font, f); }
+    ph = f * 1.9; pw = ctx.measureText(s.sub).width + f * 1.8;
+  }
+  const gap = (lines.length && s.sub) ? fs * 0.35 : 0, h = titleH + gap + ph;
+  const edge = H * (W < H ? 0.13 : 0.09);
+  const y0 = pos === 'top' ? edge : pos === 'center' ? (H - h) / 2 : H - edge - h;
+  const w0 = an.delay || 0, w1 = animEnd(an, it);
+  const st = lines.length ? animState(an, animUnits(lines), lt, w0, w1) : null;
+  const pa = pillAnim(an), tIn = lines.length ? animTiming(an, animUnits(lines), w0, w1).dIn : 0;
+  const pst = s.sub ? animState(pa, animUnits([s.sub]), lt, w0 + Math.min(tIn * (an.in === 'type' || an.in === 'words' ? 0.9 : 0.4), (w1 - w0) * 0.6), w1) : null;
+  // fascia sfumata dietro i testi: compare e sparisce con loro
+  const bandA = lt < w0 ? 0 : clamp((lt - w0) / 0.45, 0, 1) * (an.out === 'none' ? 1 : clamp((w1 - lt) / 0.45, 0, 1));
+  if (bandA > 0) {
+    ctx.save(); ctx.globalAlpha *= bandA;
+    if (pos === 'center') {
+      const g = ctx.createLinearGradient(0, y0 - fs, 0, y0 + h + fs);
+      g.addColorStop(0, hexA(B.bg, 0)); g.addColorStop(0.25, hexA(B.bg, 0.6)); g.addColorStop(0.75, hexA(B.bg, 0.6)); g.addColorStop(1, hexA(B.bg, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, y0 - fs, W, h + fs * 2);
+    } else {
+      const top = pos === 'top', gh = H * 0.46, gy = top ? 0 : H - gh;
+      const g = ctx.createLinearGradient(0, gy, 0, gy + gh);
+      g.addColorStop(0, hexA(B.bg, top ? 0.82 : 0)); g.addColorStop(1, hexA(B.bg, top ? 0 : 0.82));
+      ctx.fillStyle = g; ctx.fillRect(0, gy, W, gh);
+    }
+    ctx.restore();
+  }
+  const contrast = lum(B.c1) > 0.6 ? '#111111' : '#ffffff';
+  drawAnimLines(ctx, { lines, cx: W / 2, top: y0, fs, lh: fs * 1.16, font: fontStr(B.font, fs), color: B.c2, shadow: 'rgba(0,0,0,.55)', a: an, st, m, accent: B.c1, hiText: contrast });
+  if (s.sub) drawAnimPill(ctx, s.sub, W / 2, y0 + titleH + gap, f, pw, ph, B.c1, contrast, fontStr(B.font, f), pa, pst, m);
+  ctx.restore();
+}
+// Testi extra liberi: ognuno con posizione, dimensione, colore e animazione propri
+function drawExtras(ctx, p, it, lt, W, H) {
+  const s = it.s;
+  if (!s.texts || !s.texts.length) return;
+  const m = Math.min(W, H), B = p.brand, aC = smooth((lt - 0.35) / 0.5);
   for (const t of s.texts) {
     if (!t.text || !t.text.trim()) continue;
+    const an = t.anim || p.tanim || ANIM_LEGACY, classic = an.in === 'classic';
+    if (classic && aC <= 0) continue;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const fs = m * 0.05 * (t.size || 1);
     ctx.font = fontStr(B.font, fs);
     const lines = wrapText(ctx, t.text, W * 0.84, 4), lh = fs * 1.16, h = lines.length * lh;
     const wmax = Math.max(...lines.map(l => ctx.measureText(l).width)), pad = m * 0.02;
-    const x = clamp((t.x ?? 50) / 100 * W, Math.min(wmax / 2 + pad, W / 2), Math.max(W - wmax / 2 - pad, W / 2));
-    const top = clamp((t.y ?? 50) / 100 * H - h / 2, pad, Math.max(pad, H - h - pad));
-    ctx.fillStyle = t.color === 'c1' ? B.c1 : t.color === 'w' ? '#ffffff' : t.color === 'k' ? '#000000' : B.c2;
-    ctx.shadowColor = t.color === 'k' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.6)'; ctx.shadowBlur = fs * 0.18; ctx.shadowOffsetY = fs * 0.04;
-    lines.forEach((ln, i) => ctx.fillText(ln, x, top + fs * 0.95 + i * lh));
+    const fill = t.color === 'c1' ? B.c1 : t.color === 'w' ? '#ffffff' : t.color === 'k' ? '#000000' : B.c2;
+    const shadow = t.color === 'k' ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.6)';
+    if (classic) {   // come nelle versioni precedenti (stessi pixel)
+      ctx.globalAlpha *= aC;
+      const x = clamp((t.x ?? 50) / 100 * W, Math.min(wmax / 2 + pad, W / 2), Math.max(W - wmax / 2 - pad, W / 2));
+      const top = clamp((t.y ?? 50) / 100 * H - h / 2, pad, Math.max(pad, H - h - pad));
+      ctx.fillStyle = fill; ctx.shadowColor = shadow; ctx.shadowBlur = fs * 0.18; ctx.shadowOffsetY = fs * 0.04;
+      lines.forEach((ln, i) => ctx.fillText(ln, x, top + fs * 0.95 + i * lh));
+    } else {         // animato: resta dentro i bordi sicuri del formato
+      const sx = W * 0.06, sy0 = H * (W < H ? 0.08 : 0.06), sy1 = H * (W < H ? 0.12 : 0.06);
+      const k = an.in === 'bounce' ? 1.08 : 1, wk = wmax * k, hk = h * k, my = (hk - h) / 2;   // il rimbalzo per un attimo ingrandisce il testo
+      const x = clamp((t.x ?? 50) / 100 * W, Math.min(sx + wk / 2, W / 2), Math.max(W - sx - wk / 2, W / 2));
+      const top = clamp((t.y ?? 50) / 100 * H - h / 2, sy0 + my, Math.max(sy0 + my, H - sy1 - h - my));
+      const st = animState(an, animUnits(lines), lt, an.delay || 0, animEnd(an, it));
+      drawAnimLines(ctx, { lines, cx: x, top, fs, lh, font: fontStr(B.font, fs), color: fill, shadow, a: an, st, m, accent: B.c1, hiText: lum(B.c1) > 0.6 ? '#111111' : '#ffffff' });
+    }
+    ctx.restore();
   }
-  ctx.restore();
 }
 // Scheda finale: logo, titolo, contatti e invito all'azione che compaiono uno dopo l'altro
 function drawEndCard(ctx, p, it, t, W, H, logo) {
@@ -746,6 +1110,97 @@ function drawEndCard(ctx, p, it, t, W, H, logo) {
     y += x.h + x.gap;
   });
 }
+// Schede animate (intro e chiusure): sfondo, logo, colori e carattere del brand; tutto dipende solo dal tempo
+function drawCard(ctx, p, it, t, W, H, logo) {
+  const c = it.s, B = p.brand, m = Math.min(W, H), lt = t - it.start, D = it.dur, port = W < H;
+  const T = CARD_T[c.type] ? c.type : 'logo', contrast = lum(B.c1) > 0.6 ? '#111111' : '#ffffff';
+  // sfondo: colore del brand, una luce d'accento che si apre e una fascia diagonale che attraversa la scena
+  ctx.fillStyle = B.bg; ctx.fillRect(0, 0, W, H);
+  const gr = eOut(lt / 1.2), R = Math.max(W, H);
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, R * (0.3 + 0.45 * gr));
+  g.addColorStop(0, hexA(B.c1, 0.5 * gr)); g.addColorStop(1, hexA(B.c1, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.38);
+  const sp = eOut((lt - 0.05) / 1.3);
+  ctx.fillStyle = hexA(B.c1, 0.14); ctx.fillRect(-R * 1.4 + sp * R * 1.75, -R, R * 0.16, R * 2);
+  ctx.fillStyle = hexA(B.c1, 0.08); ctx.fillRect(-R * 1.6 + sp * R * 1.75, -R, R * 0.06, R * 2);
+  ctx.restore();
+  // bordi sicuri: tutto il contenuto resta qui dentro (anche nelle animazioni)
+  const sx0 = W * 0.08, sx1 = W * 0.92, sy0 = H * (port ? 0.12 : 0.1), sy1 = H * (port ? 0.86 : 0.9), cw = sx1 - sx0;
+  // linee d'accento che si allungano dal centro, in alto e in basso
+  const lp = eOut((lt - 0.2) / 0.9), lw2 = cw * 0.22 * lp, lth = Math.max(2, m * 0.006);
+  ctx.fillStyle = B.c1; ctx.fillRect(W / 2 - lw2, sy0 - lth * 2, lw2 * 2, lth); ctx.fillRect(W / 2 - lw2, sy1 + lth, lw2 * 2, lth);
+  const shadow = 'rgba(0,0,0,.35)';
+  const build = k => {
+    const els = []; let tc = 0.15;
+    const text = (str, fsz, font, color, a, maxL, gap, after = 0.12, fit) => {
+      str = String(str || '').trim(); if (!str) return;
+      let fs = fsz * k; ctx.font = fontStr(font, fs);
+      if (fit) while (ctx.measureText(str).width > cw && fs > m * 0.03) { fs *= 0.93; ctx.font = fontStr(font, fs); }   // il prezzo resta su una riga
+      const lines = wrapText(ctx, str, cw, maxL), lh = fs * 1.16, u = animUnits(lines), start = tc;
+      const dIn = animTiming(a, u, start, D).dIn; tc = start + dIn + after;
+      els.push({ h: lines.length * lh, gap: gap * k, draw: y => drawAnimLines(ctx, { lines, cx: W / 2, top: y, fs, lh, font: fontStr(font, fs), color, shadow, a, st: animState(a, u, lt, start, D), m, accent: B.c1, hiText: contrast }) });
+    };
+    const lines = (arr, fsz, a, gap) => {   // righe dei contatti: entrano una dopo l'altra
+      const fs = fsz * k; ctx.font = fontStr('moderno', fs);
+      let f2 = fs; const wd = () => Math.max(...arr.map(x => ctx.measureText(x).width));
+      while (wd() > cw && f2 > fs * 0.55) { f2 *= 0.93; ctx.font = fontStr('moderno', f2); }
+      const lh = f2 * 1.5, start = tc; tc += 0.18 * arr.length + 0.3;
+      els.push({ h: arr.length * lh, gap: gap * k, draw: y => arr.forEach((ln, i) => drawAnimLines(ctx, { lines: [ln], cx: W / 2, top: y + i * lh, fs: f2, lh, font: fontStr('moderno', f2), color: B.c2, shadow, a, st: animState(a, { chars: ln.length, words: 1 }, lt, start + 0.18 * i, D), m, accent: B.c1, hiText: contrast })) });
+    };
+    const pillEl = (str, fsz, a, gap) => {
+      str = String(str || '').trim(); if (!str) return;
+      let f = fsz * k; ctx.font = fontStr(B.font, f);
+      while (ctx.measureText(str).width > cw * 0.86 && f > m * 0.02) { f *= 0.92; ctx.font = fontStr(B.font, f); }
+      const ph = f * 1.9, pw = ctx.measureText(str).width + f * 1.8, start = tc; tc += animTiming(a, { chars: 1, words: 1 }, start, D).dIn + 0.1;
+      els.push({ h: ph, gap: gap * k, draw: y => drawAnimPill(ctx, str, W / 2, y, f, pw, ph, B.c1, contrast, fontStr(B.font, f), a, animState(a, { chars: 1, words: 1 }, lt, start, D), m) });
+    };
+    const logoEl = (size, a, gap, ring) => {
+      if (!logo) return;
+      const lw = Math.min(size * k, cw), lh = lw * logo.height / logo.width, start = tc; tc += animTiming(a, { chars: 1, words: 1 }, start, D).dIn * 0.7;
+      els.push({ h: lh, gap: gap * k, draw: y => {
+        const st = animState(a, { chars: 1, words: 1 }, lt, start, D); if (!st) return;
+        if (ring) {   // anello d'accento che si espande intorno al logo
+          const rp = clamp((lt - start - 0.1) / 1.1, 0, 1);
+          if (rp > 0 && rp < 1) { ctx.save(); ctx.strokeStyle = B.c1; ctx.globalAlpha *= (1 - rp) * 0.9; ctx.lineWidth = Math.max(2, m * 0.012 * (1 - rp)); ctx.beginPath(); ctx.arc(W / 2, y + lh / 2, Math.min(Math.max(lw, lh) * (0.45 + 0.4 * eOut(rp)), cw / 2), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+        }
+        const xf = animXform(a, st, m); if (xf.al <= 0.002) return;
+        ctx.save(); ctx.globalAlpha *= xf.al; const cy = y + lh / 2;
+        ctx.translate(W / 2 + xf.dx, cy + xf.dy); ctx.scale(xf.sc, xf.sc); ctx.translate(-W / 2, -cy);
+        ctx.drawImage(logo, W / 2 - lw / 2, y, lw, lh); ctx.restore();
+      } });
+    };
+    const A = (i, dur = 'm') => ({ in: i, out: 'none', dur, delay: 0 });
+    if (T === 'logo') {
+      logoEl(m * 0.4, A('bounce'), m * 0.06, true);
+      if (logo) { tc += 0.25; text(c.title, m * 0.07, B.font, B.c2, A('words'), 2, m * 0.03); }
+      else text(c.title || p.name, m * 0.1, B.font, B.c2, A('zoom', 'l'), 3, m * 0.04, 0.25);
+      text(c.text, m * 0.045, B.font, B.c2, A('up'), 2, 0);
+    } else if (T === 'slogan') {
+      logoEl(m * 0.16, A('fade'), m * 0.05);
+      text(c.title || p.name, m * 0.095, B.font, B.c2, A('type', 's'), 3, m * 0.05, 0.15);
+      text(c.text, m * 0.05, B.font, B.c2, A('words'), 3, 0);
+    } else if (T === 'offer') {
+      text(c.title, m * 0.055, B.font, B.c2, A('down'), 2, m * 0.04, 0.05);
+      text(c.text, m * 0.16, B.font, B.c2, A('counter', 'l'), 1, m * 0.05, 0.05, true);
+      pillEl(c.extra, m * 0.065, A('bounce'), 0);
+    } else {
+      logoEl(m * 0.16, A('zoom'), m * 0.05);
+      text(c.title, m * 0.075, B.font, B.c2, A('words'), 2, m * 0.045);
+      const cl = String(c.lines || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4);
+      if (cl.length) lines(cl, m * 0.045, A('left'), m * 0.05);
+      pillEl(c.extra, m * 0.055, A('bounce'), 0);
+    }
+    return els;
+  };
+  let els = build(1);
+  const tot = els_ => els_.reduce((a, x, i) => a + x.h + (i < els_.length - 1 ? x.gap : 0), 0);
+  const avail = (sy1 - sy0) * 0.94;
+  if (tot(els) > avail) els = build(avail / tot(els));   // troppo alto (es. 16:9 con molti contatti): rimpicciolisce tutto
+  let y = sy0 + ((sy1 - sy0) - tot(els)) / 2;
+  ctx.textAlign = 'center';
+  els.forEach(x => { x.draw(y); y += x.h + x.gap; });
+}
 function drawUnit(ctx, p, it, t, W, H, getImg, o, logo) {
   const u = clamp((t - it.start) / it.dur, 0, 1);
   ctx.save();
@@ -754,11 +1209,14 @@ function drawUnit(ctx, p, it, t, W, H, getImg, o, logo) {
   ctx.translate(o.dx || 0, 0);
   ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   if (it.s.end) drawEndCard(ctx, p, it, t, W, H, logo);
+  else if (it.s.kind === 'card') drawCard(ctx, p, it, t, W, H, logo);
   else {
     const img = getImg(it.s);
     if (img) drawPhoto(ctx, img, W, H, it.s.motion || (it.s.kind === 'video' ? 'none' : p.motion), u, it.s);
-    drawText(ctx, p, it.s, W, H, smooth((t - it.start - 0.2) / 0.5));
-    drawExtras(ctx, p, it.s, W, H, smooth((t - it.start - 0.35) / 0.5));
+    const an = it.s.atitle || p.tanim || ANIM_LEGACY, lt = t - it.start;
+    if (an.in === 'classic') drawText(ctx, p, it.s, W, H, smooth((lt - 0.2) / 0.5));
+    else drawTextAnim(ctx, p, it, lt, W, H, an);
+    drawExtras(ctx, p, it, lt, W, H);
   }
   ctx.restore();
 }
@@ -789,8 +1247,9 @@ function frame(ctx, p, tl, t, W, H, getImg, logo) {
     drawUnit(ctx, p, cur, t, W, H, getImg, {}, logo);
     drawUnit(ctx, p, next, t, W, H, getImg, { alpha: prog }, logo);
   }
-  // logo d'angolo: nascosto sulla scheda finale (lì il logo è al centro)
-  const onEnd = cur.s.end || (next && next.s.end && prog > 0.5);
+  // logo d'angolo: nascosto sulla scheda finale e sulle schede animate (lì il logo è al centro)
+  const isCard = x => !!(x && (x.s.end || x.s.kind === 'card'));
+  const onEnd = (next && prog > 0.5) ? isCard(next) : isCard(cur);
   if (logo && !onEnd) {
     const lw = Math.min(W, H) * p.logoSize / 100, lh = lw * logo.height / logo.width, mg = Math.min(W, H) * 0.04;
     const x = p.logoPos.endsWith('l') ? mg : W - lw - mg;
@@ -804,17 +1263,32 @@ function frame(ctx, p, tl, t, W, H, getImg, logo) {
 function drawSubs(ctx, p, t, W, H) {
   const sb = p.sub; if (!sb || !sb.on || !sb.cues || !sb.cues.length) return;
   const c = sb.cues.find(c => t >= c.a && t < c.b); if (!c || !c.t) return;
+  const an = sb.anim || ANIM_OFF, still = an.in === 'none' && an.out === 'none' && !an.delay;
   const m = Math.min(W, H), fs = m * 0.052;
   ctx.save(); ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.font = fontStr(p.brand.font, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const lines = wrapText(ctx, c.t, W * 0.84, 3), lh = fs * 1.25, bh = lines.length * lh + fs * 0.7;
-  const bw = Math.min(W * 0.92, Math.max(...lines.map(l => ctx.measureText(l).width)) + fs * 1.2);
+  const bw = Math.min(W * (an.in === 'bounce' && !still ? 0.84 : 0.92), Math.max(...lines.map(l => ctx.measureText(l).width)) + fs * 1.2);
   const cy = sb.pos === 'top' ? H * 0.14 + bh / 2 : sb.pos === 'center' ? H / 2 : H * 0.84 - bh / 2;
-  ctx.fillStyle = 'rgba(0,0,0,0.62)';
   const x = (W - bw) / 2, y = cy - bh / 2, r = fs * 0.4;
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + bw, y, x + bw, y + bh, r); ctx.arcTo(x + bw, y + bh, x, y + bh, r); ctx.arcTo(x, y + bh, x, y, r); ctx.arcTo(x, y, x + bw, y, r); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + fs * 0.35 + lh * (i + 0.5)));
+  const box = () => { ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + bw, y, x + bw, y + bh, r); ctx.arcTo(x + bw, y + bh, x, y + bh, r); ctx.arcTo(x, y + bh, x, y, r); ctx.arcTo(x, y, x + bw, y, r); ctx.closePath(); ctx.fill(); };
+  if (still) {   // sottotitoli fermi: come nelle versioni precedenti
+    box(); ctx.fillStyle = '#ffffff';
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, y + fs * 0.35 + lh * (i + 0.5)));
+    ctx.restore(); return;
+  }
+  // animati: il riquadro si muove con gli stili "di movimento", il testo fa il resto (lettere, parole, contatore…)
+  const u = animUnits(lines), w0 = c.a + (an.delay || 0), w1 = c.b;
+  const st = animState(an, u, t, w0, w1); if (!st) { ctx.restore(); return; }
+  const mv = k => MOVE_STYLES.includes(k);
+  const boxA = { in: mv(an.in) ? an.in : an.in === 'none' ? 'none' : 'fade', out: mv(an.out) ? an.out : an.out === 'none' ? 'none' : 'fade', dur: mv(an.in) ? an.dur : 's' };
+  const bst = animState(boxA, u, t, w0, w1) || st, xf = animXform(boxA, bst, m);
+  if (xf.al > 0.002) {
+    ctx.globalAlpha *= xf.al; ctx.translate(W / 2 + xf.dx, cy + xf.dy); if (xf.sc !== 1) ctx.scale(xf.sc, xf.sc); ctx.translate(-W / 2, -cy);
+    box();
+    const textA = { ...an, in: mv(an.in) ? 'none' : an.in, out: mv(an.out) ? 'none' : an.out };
+    drawAnimLines(ctx, { lines, cx: W / 2, top: y + fs * 0.35 + lh * 0.5 + fs * 0.33 - fs * 0.95, fs, lh, font: fontStr(p.brand.font, fs), color: '#ffffff', shadow: null, a: textA, st, m, accent: p.brand.c1, hiText: lum(p.brand.c1) > 0.6 ? '#111111' : '#ffffff' });
+  }
   ctx.restore();
 }
 // Divide il testo in frasi brevi e le distribuisce nel tempo in proporzione alla lunghezza
@@ -904,14 +1378,21 @@ function makeVideoPool() {
 const vpool = makeVideoPool();
 vpool.onready = () => { if (!playing) refresh(); if (fs_) drawFrame(); };
 
-function thumbURL(s) { if (!thumbs.has(s.id)) thumbs.set(s.id, URL.createObjectURL(s.kind === 'video' ? s.thumb : s.blob)); return thumbs.get(s.id); }
+const thumbSrc = new Map();   // id -> immagine da cui è fatta la miniatura (cambia con la gomma magica)
+function thumbURL(s) {
+  const src = s.kind === 'video' ? s.thumb : s.blob;
+  if (thumbs.has(s.id) && thumbSrc.get(s.id) !== src) { const old = thumbs.get(s.id); setTimeout(() => URL.revokeObjectURL(old), 10000); thumbs.delete(s.id); }   // liberata dopo, quando nessuna immagine la usa più
+  if (!thumbs.has(s.id)) { thumbs.set(s.id, URL.createObjectURL(src)); thumbSrc.set(s.id, src); }
+  return thumbs.get(s.id);
+}
 function getPrev(s) {
   if (s.kind === 'video') return vpool.get(s);
-  const f = filterFor(cur, s), key = s.id + '|' + f;
+  const f = filterFor(cur, s), key = s.id + '|' + f + cutKey(s);
   const c = prevCache.get(key); if (c) return c;
   if (!loading.has(key)) {
     loading.add(key);
-    loadBitmap(s.blob, 960, FILTERS[f].css).then(b => { prevCache.set(key, b); loading.delete(key); refresh(); if (fs_) drawFrame(); })
+    for (const k of [...prevCache.keys()]) if (k.startsWith(s.id + '|') && k !== key) prevCache.delete(k);   // versioni superate di questa foto
+    slideBitmap(cur, s, 960, FILTERS[f].css).then(b => { prevCache.set(key, b); loading.delete(key); refresh(); if (fs_) drawFrame(); })
       .catch(() => { toast('Una foto non può essere letta'); });
   }
   return null;
@@ -939,7 +1420,7 @@ function refresh() {
   if (playing && performance.now() - perf.info < 500) return;
   perf.info = performance.now();
   $('#expInfo').textContent = tl.items.length
-    ? `${cur.slides.filter(x => x.kind !== 'video').length} foto${cur.slides.some(x => x.kind === 'video') ? ' + ' + cur.slides.filter(x => x.kind === 'video').length + ' clip' : ''}${cur.end.on ? ' + scheda finale' : ''} · durata ${fmtT(tl.total)} (${tl.total.toFixed(1)} s) · ${cur.format}`
+    ? `${cur.slides.filter(x => x.kind !== 'video').length} foto${cur.slides.some(x => x.kind === 'video') ? ' + ' + cur.slides.filter(x => x.kind === 'video').length + ' clip' : ''}${(cur.cards || []).length ? ' + ' + cur.cards.length + ' schede animate' : ''}${cur.end.on ? ' + scheda finale' : ''} · durata ${fmtT(tl.total)} (${tl.total.toFixed(1)} s) · ${cur.format}`
     : 'Aggiungi almeno una foto per creare il video.';
 }
 
@@ -957,8 +1438,11 @@ async function flushSave() { clearTimeout(saveT); if (cur) { try { await DB.put(
 
 /* ---------- Annulla / ripeti ---------- */
 // Si salvano "istantanee" del progetto (le foto non vengono copiate: si tengono solo i riferimenti)
-const cloneState = p => ({ ...p, brand: { ...p.brand }, end: { ...p.end }, sub: { ...p.sub, cues: (p.sub && p.sub.cues || []).map(c => ({ ...c })) },
-  slides: p.slides.map(sl => ({ ...sl, ...(sl.texts ? { texts: sl.texts.map(t => ({ ...t })) } : {}) })) });
+const cpA = a => a ? { ...a } : a;
+const cloneState = p => ({ ...p, brand: { ...p.brand }, end: { ...p.end }, tanim: cpA(p.tanim),
+  sub: { ...p.sub, cues: (p.sub && p.sub.cues || []).map(c => ({ ...c })), anim: cpA(p.sub && p.sub.anim) },
+  cards: (p.cards || []).map(c => ({ ...c })),
+  slides: p.slides.map(sl => ({ ...sl, ...(sl.atitle ? { atitle: { ...sl.atitle } } : {}), ...(sl.enh ? { enh: { ...sl.enh } } : {}), ...(sl.texts ? { texts: sl.texts.map(t => ({ ...t, ...(t.anim ? { anim: { ...t.anim } } : {}) })) } : {}) })) });
 const sigOf = p => JSON.stringify(p, (k, v) => k === 'updated' ? undefined : (v instanceof Blob ? 'B' + v.size : v));
 const Hs = { stack: [], idx: -1, sig: '', timer: 0, busy: false };
 function updUndo() { $('#btnUndo').disabled = !(Hs.idx > 0); $('#btnRedo').disabled = !(Hs.idx < Hs.stack.length - 1); }
@@ -1051,8 +1535,9 @@ function play() {
   audioTick();
   loop();
 }
+let playUntil = 0;   // anteprima di un tratto: si ferma da sola qui
 function pause() {
-  playing = false; cancelAnimationFrame(raf); $('#btnPlay').textContent = '▶';
+  playing = false; playUntil = 0; cancelAnimationFrame(raf); $('#btnPlay').textContent = '▶';
   if (audioEl) audioEl.pause();
   if (voiceEl) voiceEl.pause();
   if (recState) stopRec();
@@ -1067,6 +1552,7 @@ function loop() {
   const tl = timeline(cur), now = performance.now();
   tpos = (now - clock0) / 1000;
   if (tpos >= tl.total) { tpos = tl.total; refresh(); pause(); return; }
+  if (playUntil && tpos >= playUntil) { tpos = playUntil - 0.001; refresh(); pause(); return; }
   prefetch(tl, tpos);
   // se i fotogrammi arrivano troppo lenti, l'anteprima usa una risoluzione più bassa (il video esportato resta alla qualità scelta)
   if (perf.last) { perf.sum += now - perf.last; perf.n++; if (perf.n >= 45) { if (perf.sum / perf.n > 42 && perf.short > 270) { perf.short = perf.short > 360 ? 360 : 270; sizeCanvas(); } perf.n = 0; perf.sum = 0; } }
@@ -1100,7 +1586,7 @@ $('#plist').onclick = async e => {
   if (b.dataset.a === 'open') openProject(p);
   if (b.dataset.a === 'exp') { await exportBackup([p], [], slug(p.name) + '.vcp'); return; }
   if (b.dataset.a === 'dup') {
-    const c = { ...p, id: uid(), name: p.name + ' (copia)', created: Date.now(), updated: Date.now(), slides: p.slides.map(s => ({ ...s, id: uid() })) };
+    const c = { ...p, id: uid(), name: p.name + ' (copia)', created: Date.now(), updated: Date.now(), slides: p.slides.map(s => ({ ...s, id: uid() })), cards: (p.cards || []).map(x => ({ ...x, id: uid() })) };
     await DB.put(c); renderHome(); toast('Progetto duplicato'); syncSoon(2000);
   }
   if (b.dataset.a === 'del' && await askConfirm(`Eliminare «${p.name}» e tutte le sue foto da questo dispositivo?`)) {
@@ -1111,8 +1597,7 @@ $('#plist').onclick = async e => {
 $('#btnNew').onclick = async () => {
   if (!DB.db) { toast('Il database non è pronto: chiudi le altre finestre dell\'app e riavvia', 6000); return; }
   const name = await askText('Nome del progetto:', 'Nuovo video'); if (name === null) return;
-  try { const p = newProject(name.trim() || 'Nuovo video'); await DB.put(p); openProject(p); }
-  catch (err) { console.error(err); toast('Non riesco a creare il progetto: ' + (err && err.message || err), 8000); }
+  await createProject(name);
 };
 
 /* ---------- Editor ---------- */
@@ -1189,10 +1674,11 @@ function renderSlides() {
         </div>
         <label>Posizione orizzontale</label><input type="range" data-tx="x" min="5" max="95" value="${t.x}">
         <label>Posizione verticale</label><input type="range" data-tx="y" min="5" max="95" value="${t.y}">
+        <details class="more" data-d="xa:${t.id}" ${openCards.has('xa:' + t.id) ? 'open' : ''}><summary>Animazione di questo testo${t.anim ? ': ' + esc(ANIM_IN[t.anim.in]) : ''}</summary>${animEd('x:' + s.id + ':' + t.id, t.anim || null, cur.tanim)}</details>
       </div>`).join('');
     return `
     <div class="card" data-id="${s.id}">
-      <div class="thw"><img class="th" data-a="seek" src="${thumbURL(s)}" alt="${vid ? 'Clip' : 'Foto'} ${i + 1}">${vid ? '<span class="vb">▶ clip</span>' : ''}</div>
+      <div class="thw"><img class="th" data-a="seek" src="${thumbURL(s)}" alt="${vid ? 'Clip' : 'Foto'} ${i + 1}">${vid ? '<span class="vb">▶ clip</span>' : s.cut && s.cutOn ? '<span class="vb">✂</span>' : ''}</div>
       <div class="f">
         <input type="text" data-k="title" maxlength="80" placeholder="Titolo (es. Saldi d'estate)" value="${esc(s.title)}">
         <input type="text" data-k="sub" maxlength="40" placeholder="Invito all'azione (es. Scopri di più)" value="${esc(s.sub)}">
@@ -1202,12 +1688,25 @@ function renderSlides() {
         </div>
         ${vid ? `<div class="small-row"><input type="number" data-k="vstart" min="0" max="${Math.max(0, (s.src || 0) - 0.5).toFixed(1)}" step="0.5" value="${s.vstart || 0}" aria-label="Inizia da"><span class="muted" style="align-self:center;font-size:12px">inizia da (secondi) · la clip dura ${(s.src || 0).toFixed(1)} s</span></div>` : ''}
         <details class="more" data-d="${s.id}" ${openCards.has(s.id) ? 'open' : ''}>
-          <summary>Inquadratura, filtro, testi extra…</summary>
+          <summary>Inquadratura, filtro, testi extra, animazioni…</summary>
           <div class="opts">
             <button data-a="frame">Inquadratura${s.fx != null || s.zoom ? ' ✓' : ''}…</button>
             <label>Movimento</label><select data-k="motion">${sel(MOTIONS, s.motion || '', vid ? 'Fermo (clip)' : 'Come nello stile')}</select>
-            ${vid ? '<p class="note">I filtri colore non si applicano alle clip video.</p>' : `<label>Filtro colore</label><select data-k="filter">${sel(FILTERS, s.filter || '', 'Come nello stile')}</select>`}
+            ${vid ? '<p class="note">I filtri colore e lo scontorno non si applicano alle clip video.</p>' : `<label>Filtro colore</label><select data-k="filter">${sel(FILTERS, s.filter || '', 'Come nello stile')}</select>
+            <label>Ritocchi automatici</label>
+            <div class="row"><button data-a="aframe">🎯 Inquadra il prodotto</button><button data-a="aenh">${s.enh ? '☀ Migliorata ✓ (togli)' : '☀ Migliora luce e colori'}</button></div>
+            <label>Effetto ritratto (sfondo sfocato)</label><select data-k="bokeh">${Object.entries(BOKEH).map(([k, v]) => `<option value="${k}" ${(+s.bokeh || 0) === +k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+            ${s.cut && s.cutOn && s.bokeh ? '<p class="note">Con la foto scontornata l\'effetto ritratto non si vede: dietro il prodotto scegli «La foto originale sfocata».</p>' : ''}
+            <label>Ritocco della foto</label>
+            <div class="row"><button data-a="erase">🪄 Gomma magica</button>${s.orig ? '<button data-a="eraseundo" class="danger">Ripristina originale</button>' : ''}</div>
+            <label>Scontorno del prodotto</label>
+            <div class="row"><button data-a="cutai">✂ Scontorna (IA)</button><button data-a="cutflat">Sfondo tinta unita</button></div>
+            ${s.cut ? `<label class="chk"><input type="checkbox" data-k="cutOn" ${s.cutOn ? 'checked' : ''}> Usa la foto scontornata</label>
+            <label>Dietro il prodotto</label><select data-k="cutBg">${sel(CUT_BG, CUT_BG[s.cutBg] ? s.cutBg : 'grad')}</select>
+            <div class="row"><button data-a="cutedit">🖌 Ritocca</button><button data-a="cutdel" class="danger">Togli scontorno</button></div>` : ''}`}
             <label>Posizione del testo</label><select data-k="tpos">${sel(POS, s.tpos || '', 'Come nello stile')}</select>
+            <label>Animazione di titolo e invito all'azione</label>
+            ${animEd('title:' + s.id, s.atitle || null, cur.tanim)}
             <label>Testi extra (liberi, fino a 4)</label>
             ${xt}
             <button data-a="xadd">+ Aggiungi testo</button>
@@ -1244,16 +1743,25 @@ $('#slides').addEventListener('input', e => {
   } else if (k === 'vstart') {
     s.vstart = clamp(parseFloat(e.target.value) || 0, 0, Math.max(0, (s.src || 0) - 0.5));
     s.dur = Math.min(s.dur || 0.5, Math.max(0.5, (s.src || 0) - s.vstart));
-  } else s[k] = e.target.value;
-  if (k === 'filter') dropPrev(s.id);
+  } else if (k === 'cutOn') { s.cutOn = e.target.checked; renderSlides(); }
+  else if (k === 'bokeh') { s.bokeh = clamp(+e.target.value || 0, 0, 3); if (!s.bokeh) delete s.bokeh; else if (!s.smask) { const sid = s.id; runAuto([s], 'mask'); } }
+  else s[k] = e.target.value;
+  if (k === 'filter' || k === 'cutOn' || k === 'cutBg' || k === 'bokeh') dropPrev(s.id);
   touch();
 });
 $('#slides').addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = b.closest('.card').dataset.id, i = cur.slides.findIndex(x => x.id === id), s = cur.slides[i];
-  const seekTo = () => { const tl = timeline(cur); pause(); tpos = tl.items[i].start + Math.min(1.2, tl.items[i].dur * 0.6); };
+  const seekTo = () => { const tl = timeline(cur), it = tl.items.find(x => x.s.id === id); pause(); if (it) tpos = it.start + Math.min(1.2, it.dur * 0.6); };
   if (b.dataset.a === 'seek') { seekTo(); refresh(); $('.stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   if (b.dataset.a === 'frame') { openFrame(s); return; }
+  if (b.dataset.a === 'cutai' || b.dataset.a === 'cutflat') { seekTo(); refresh(); runCut([s], b.dataset.a === 'cutai' ? 'ai' : 'flat'); return; }
+  if (b.dataset.a === 'cutedit') { openCutEditor(s); return; }
+  if (b.dataset.a === 'erase') { seekTo(); refresh(); openEraser(s); return; }
+  if (b.dataset.a === 'aframe') { seekTo(); refresh(); runAuto([s], 'frame'); return; }
+  if (b.dataset.a === 'aenh') { if (s.enh) { delete s.enh; dropPrev(id); } else { seekTo(); refresh(); runAuto([s], 'enh'); return; } }
+  if (b.dataset.a === 'eraseundo') { if (!await askConfirm('Ripristinare la foto originale? Le cancellazioni della gomma magica andranno perse (puoi comunque usare Annulla).')) return; s.blob = s.orig; delete s.orig; delete s.smask; dropPrev(id); if (s.bokeh) runAuto([s], 'mask', true); }
+  if (b.dataset.a === 'cutdel') { if (!await askConfirm('Togliere lo scontorno da questa foto? Torna la foto originale.')) return; delete s.cut; delete s.cutOn; delete s.cutBg; dropPrev(id); }
   if (b.dataset.a === 'xadd') {
     s.texts = s.texts || [];
     if (s.texts.length >= 4) { toast('Massimo 4 testi extra per elemento'); return; }
@@ -1296,6 +1804,9 @@ function bindStyle() {
   $('#sFilter').value = cur.filter; $('#sTextPos').value = cur.textPos;
   $('#endOn').checked = cur.end.on; $('#endTitle').value = cur.end.title; $('#endLines').value = cur.end.lines;
   $('#endSub').value = cur.end.sub; $('#rEndDur').value = cur.end.dur; $('#lblEndDur').textContent = cur.end.dur; endSync();
+  $('#tanimBox').innerHTML = animEd('proj', cur.tanim, null);
+  $('#subAnimBox').innerHTML = animEd('sub', cur.sub.anim, null);
+  renderCards(); tplInfo();
 }
 $('#presets').innerHTML = PRESETS.map((p, i) => `<button class="chip" data-i="${i}"><i style="background:${p.c1}"></i>${p.n}</button>`).join('');
 $('#presets').onclick = e => {
@@ -1559,6 +2070,553 @@ $('#endSub').oninput = e => { cur.end.sub = e.target.value; touch(); };
 $('#rEndDur').oninput = e => { cur.end.dur = +e.target.value; $('#lblEndDur').textContent = cur.end.dur; touch(); };
 $('#endOn').addEventListener('change', () => { if (cur.end.on) { const tl = timeline(cur); if (tl.items.length) { pause(); tpos = tl.items[tl.items.length - 1].start + 1.5; refresh(); } } });
 
+/* --- Animazioni dei testi: editor riutilizzabile con anteprima dal vivo --- */
+// scope: 'proj' (stile), 'sub' (sottotitoli), 'title:<foto>', 'x:<foto>:<testo>'. own = scelta propria, base = quella dello stile
+function animEd(scope, own, base) {
+  const eff = own || base || ANIM_DEF, inh = !!base;
+  const opt = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const rel = scope === 'sub' ? 'dall\'inizio della frase' : 'dall\'inizio della foto';
+  return `<div class="anim" data-as="${esc(scope)}">
+    <div class="row"><div><label>Entrata</label><select data-af="in">${inh ? `<option value="" ${own ? '' : 'selected'}>Come nello stile (${esc(ANIM_IN[base.in] || '')})</option>` : ''}${opt(ANIM_IN, own || !inh ? eff.in : null)}</select></div>
+    <div><label>Uscita</label><select data-af="out">${opt(ANIM_OUT, eff.out)}</select></div></div>
+    <label>Durata dell'animazione</label><div class="seg" data-af="dur">${Object.entries(ADUR_L).map(([k, l]) => `<button type="button" data-v="${k}" class="${eff.dur === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <label>Ritardo: <b data-al>${(+eff.delay || 0).toFixed(1)}</b> s ${rel}</label><input type="range" data-af="delay" min="0" max="5" step="0.1" value="${+eff.delay || 0}">
+    <div class="apvs"></div>
+    <button type="button" class="ghost" data-af="try" style="min-height:36px">▶ Prova l'animazione</button>
+  </div>`;
+}
+function animRef(scope) {
+  const [k, a, b] = String(scope).split(':');
+  if (k === 'proj') return { own: cur.tanim, base: null, set: v => { cur.tanim = v; } };
+  if (k === 'sub') return { own: cur.sub.anim, base: null, set: v => { cur.sub.anim = v; } };
+  const s = cur.slides.find(x => x.id === a); if (!s) return null;
+  if (k === 'title') return { own: s.atitle || null, base: cur.tanim, set: v => { if (v) s.atitle = v; else delete s.atitle; } };
+  if (k === 'x') { const t = (s.texts || []).find(x => x.id === b); if (!t) return null; return { own: t.anim || null, base: cur.tanim, set: v => { if (v) t.anim = v; else delete t.anim; } }; }
+  return null;
+}
+function animSyncBox(box, a) {   // mostra nei controlli i valori effettivi
+  box.querySelector('[data-af=out]').value = a.out;
+  box.querySelectorAll('[data-af=dur] button').forEach(b => b.classList.toggle('on', b.dataset.v === a.dur));
+  box.querySelector('[data-af=delay]').value = a.delay; box.querySelector('[data-al]').textContent = (+a.delay).toFixed(1);
+}
+function animChange(box, f, v) {
+  const r = animRef(box.dataset.as); if (!r) return;
+  if (f === 'in' && v === '') { r.set(null); animSyncBox(box, r.base); }
+  else {
+    const o = { ...(r.own || r.base || ANIM_DEF) };
+    o[f] = f === 'delay' ? clamp(Math.round((+v || 0) * 10) / 10, 0, 5) : v; r.set(o);
+    const sel = box.querySelector('[data-af=in]'); if (sel.value === '') sel.value = o.in;
+    if (f === 'delay') box.querySelector('[data-al]').textContent = o.delay.toFixed(1);
+    if (f === 'dur') box.querySelectorAll('[data-af=dur] button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  }
+  if (box.dataset.as === 'proj' && f === 'in') renderSlides();   // le foto che seguono lo stile mostrano il nuovo nome
+  touch();
+}
+// Intervallo di tempo da far vedere nell'anteprima
+function animRange(scope) {
+  const tl = timeline(cur), [k, a] = String(scope).split(':');
+  if (k === 'title' || k === 'x' || k === 'card') { const it = tl.items.find(x => x.s.id === a); return it ? [it.start, it.start + it.dur] : null; }
+  if (k === 'sub') {
+    const c = cur.sub.cues; if (!c.length) { toast('Crea prima i sottotitoli dal testo'); return null; }
+    if (!cur.sub.on) toast('I sottotitoli sono nascosti: attiva «Mostra i sottotitoli nel video»', 4000);
+    const q = c.find(q => tpos >= q.a && tpos < q.b) || c[0]; return [Math.max(0, q.a - 0.15), Math.min(tl.total, q.b + 0.2)];
+  }
+  const has = it => it.s.title || it.s.sub || (it.s.texts || []).some(x => x.text && x.text.trim());
+  const ph = tl.items.filter(it => !it.s.end && it.s.kind !== 'card');
+  const it = ph.find(it => tpos >= it.start && tpos < it.start + it.dur && has(it)) || ph.find(has);
+  if (!it) { toast(ph.length ? 'Scrivi un titolo in una foto per vedere l\'animazione' : 'Aggiungi prima una foto'); return null; }
+  return [it.start, it.start + it.dur];
+}
+// Anteprima piccola, proprio sotto la scelta (utile sul telefono): ripete il tratto due volte
+const apv = { cv: document.createElement('canvas'), raf: 0 };
+apv.cx = apv.cv.getContext('2d');
+function apvStop() { cancelAnimationFrame(apv.raf); apv.raf = 0; }
+function apvPlay(slot, r) {
+  if (!cur || !slot || !r) return;
+  apvStop();
+  const d = dimsOf(cur, 216); apv.cv.width = d.w; apv.cv.height = d.h;
+  if (apv.cv.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(apv.cv); }
+  const [t0, t1] = r, span = Math.max(0.3, t1 - t0), st0 = performance.now();
+  const step = () => {
+    if (!cur || !apv.cv.isConnected) return apvStop();
+    const el = (performance.now() - st0) / 1000, done = el >= span * 2;
+    const t = done ? t0 + span * 0.55 : t0 + (el % span);
+    frame(apv.cx, cur, timeline(cur), Math.min(t, t1 - 0.001), apv.cv.width, apv.cv.height, getPrev, logoBmp);
+    apv.raf = done ? 0 : requestAnimationFrame(step);
+  };
+  step();
+  // anche l'anteprima grande si posiziona su quel punto (senza partire)
+  if (!playing) { tpos = t0 + Math.min(span * 0.55, 1.5); refresh(); }
+}
+const animTry = box => apvPlay(box.querySelector('.apvs'), animRange(box.dataset.as));
+document.addEventListener('input', e => {
+  const box = e.target.closest && e.target.closest('.anim'); if (!box || !cur) return;
+  if (e.target.dataset.af === 'delay') animChange(box, 'delay', e.target.value);
+});
+document.addEventListener('change', e => {
+  const box = e.target.closest && e.target.closest('.anim'); if (!box || !cur) return;
+  const f = e.target.dataset.af;
+  if (f === 'in' || f === 'out') { animChange(box, f, e.target.value); animTry(box); }
+  else if (f === 'delay') animTry(box);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.anim [data-af=dur] button, .anim [data-af=try]'); if (!b || !cur) return;
+  const box = b.closest('.anim');
+  if (b.dataset.af !== 'try') animChange(box, 'dur', b.dataset.v);
+  animTry(box);
+});
+
+/* --- Intro e chiusure animate --- */
+$('#sCardType').innerHTML = Object.entries(CARD_T).map(([k, v]) => `<option value="${k}">${v.icon} ${esc(v.label)}</option>`).join('');
+function addCard(type, at) {
+  if (!cur) return null;
+  if ((cur.cards || []).length >= 8) { toast('Massimo 8 schede animate'); return null; }
+  const c = { id: uid(), kind: 'card', type, at, title: '', text: '', lines: '', extra: '', dur: CARD_T[type].dur };
+  if (type === 'slogan') { c.title = cur.name; c.text = 'Il tuo slogan qui'; }
+  if (type === 'offer') { c.title = 'Offerta speciale'; c.text = '49,90 €'; c.extra = '-30%'; }
+  if (type === 'contact') { c.title = 'Vieni a trovarci'; c.lines = cur.end.lines || ''; c.extra = cur.end.sub || 'Prenota ora'; }
+  cur.cards.push(c); renderCards(); touch(); histCommit();
+  const el = $(`#cardList [data-cid="${c.id}"]`);
+  if (el) { cardTry(el); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  return c;
+}
+function renderCards() {
+  const box = $('#cardList'); if (!box || !cur) return;
+  const cs = cur.cards || [];
+  if (!cs.length) { box.innerHTML = '<p class="note">Nessuna scheda animata.</p>'; return; }
+  const order = [...cs.filter(c => c.at !== 'end'), ...cs.filter(c => c.at === 'end')];
+  box.innerHTML = order.map((c, i) => {
+    const T = CARD_T[c.type] || CARD_T.logo, same = order.filter(x => (x.at === 'end') === (c.at === 'end')), j = same.indexOf(c);
+    return `<div class="card vcard" data-cid="${c.id}">
+      <div class="vci">${T.icon}</div>
+      <div class="f">
+        <b style="font-size:14px">${c.at === 'end' ? 'Chiusura' : 'Intro'} · ${esc(T.label)}</b>
+        ${T.f.map(([k, ph, mx, ta]) => `<label style="margin:2px 0 0">${esc(ph)}</label>` + (ta ? `<textarea data-ck="${k}" rows="3" maxlength="${mx}" placeholder="Via Roma 1, Milano&#10;Tel. 02 1234567">${esc(c[k])}</textarea>` : `<input type="text" data-ck="${k}" maxlength="${mx}" value="${esc(c[k])}">`)).join('')}
+        ${c.type === 'logo' && !cur.logo ? '<p class="note" style="margin:2px 0">Nessun logo: si vede il nome. Carica il logo nella scheda Stile.</p>' : ''}
+        <div class="row">
+          <div><label>Posizione</label><select data-ck="at"><option value="start" ${c.at !== 'end' ? 'selected' : ''}>All'inizio</option><option value="end" ${c.at === 'end' ? 'selected' : ''}>Alla fine</option></select></div>
+          <div><label>Durata: <b data-cl>${c.dur}</b> s</label><input type="range" data-ck="dur" min="1.5" max="10" step="0.5" value="${c.dur}"></div>
+        </div>
+        <div class="apvs"></div>
+        <button data-ca="try" class="ghost" style="min-height:36px">▶ Anteprima</button>
+      </div>
+      <div class="act">
+        <button data-ca="up" ${j === 0 ? 'disabled' : ''} aria-label="Sposta su">▲</button>
+        <button data-ca="down" ${j === same.length - 1 ? 'disabled' : ''} aria-label="Sposta giù">▼</button>
+        <button data-ca="del" class="danger" aria-label="Elimina">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+const cardOf = el => { const b = el.closest('[data-cid]'); return b && (cur.cards || []).find(c => c.id === b.dataset.cid); };
+const cardTry = el => apvPlay(el.querySelector('.apvs'), animRange('card:' + el.dataset.cid));
+$('#btnCardAdd').onclick = () => addCard($('#sCardType').value, $('#sCardAt').value);
+$('#cardList').addEventListener('input', e => {
+  const k = e.target.dataset.ck; if (!k) return; const c = cardOf(e.target); if (!c) return;
+  if (k === 'dur') { c.dur = clamp(+e.target.value, 1.5, 10); e.target.closest('.row').querySelector('[data-cl]').textContent = c.dur; }
+  else if (k === 'at') c.at = e.target.value === 'end' ? 'end' : 'start';
+  else c[k] = e.target.value;
+  touch();
+});
+$('#cardList').addEventListener('change', e => {
+  const k = e.target.dataset.ck; if (!k) return; const c = cardOf(e.target); if (!c) return;
+  if (k === 'at') { renderCards(); const el = $(`#cardList [data-cid="${c.id}"]`); if (el) cardTry(el); }
+  else cardTry(e.target.closest('[data-cid]'));
+});
+$('#cardList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ca]'); if (!b) return; const c = cardOf(b); if (!c) return;
+  const a = b.dataset.ca, cs = cur.cards;
+  if (a === 'try') { cardTry(b.closest('[data-cid]')); return; }
+  if (a === 'del') { if (!await askConfirm('Eliminare questa scheda animata?')) return; cur.cards = cs.filter(x => x !== c); }
+  if (a === 'up' || a === 'down') {
+    const i = cs.indexOf(c), grp = x => x.at === 'end';
+    let j = i; do { j += a === 'up' ? -1 : 1; } while (j >= 0 && j < cs.length && grp(cs[j]) !== grp(c));
+    if (j >= 0 && j < cs.length) [cs[i], cs[j]] = [cs[j], cs[i]];
+  }
+  renderCards(); touch();
+});
+
+/* ---------- Scontorno del prodotto (2.3) ----------
+   IA locale: modello U²-Net piccolo (vendor/u2netp.onnx, Apache 2.0) eseguito da ONNX Runtime Web (vendor/, MIT).
+   Si scarica dal sito dell'app solo al primo uso, poi resta in memoria anche offline. La foto non esce mai dal dispositivo.
+   Il risultato è una copia della foto con lo sfondo trasparente (s.cut): l'originale resta intatto. */
+const CUT_BG = { grad: 'Sfumatura con i colori del brand', brand: 'Colore di sfondo del brand', blur: 'La foto originale sfocata', white: 'Bianco', black: 'Nero' };
+const CUT_MAX = 1920;   // lato massimo della foto scontornata (basta per il video in 1080p)
+const CUT = { sess: null, loading: null };
+const AI_MISSING = 'i file dell\'IA non sono disponibili qui. Nell\'anteprima dentro Claude le funzioni IA non funzionano: usa l\'app pubblicata su GitHub Pages, dopo aver copiato anche la cartella «vendor»';
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(AI_MISSING)); document.head.appendChild(s); });
+let ortP = null;
+function ortReady() {   // motore ONNX condiviso da scontorno e gomma magica: si carica una volta sola
+  if (!ortP) ortP = (async () => {
+    if (!window.ort) await loadScript('vendor/ort.wasm.min.js');
+    ort.env.wasm.wasmPaths = new URL('vendor/', location.href).href;
+    ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;   // un solo filo: funziona anche su GitHub Pages e sui telefoni
+  })().catch(e => { ortP = null; throw e; });
+  return ortP;
+}
+function cutSession() {
+  if (CUT.sess) return Promise.resolve(CUT.sess);
+  if (!CUT.loading) CUT.loading = (async () => {
+    await ortReady();
+    const r = await fetch('vendor/u2netp.onnx'); if (!r.ok) throw new Error(r.status === 404 ? AI_MISSING : 'modello di scontorno non scaricato (serve internet la prima volta)');
+    CUT.sess = await ort.InferenceSession.create(await r.arrayBuffer(), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    return CUT.sess;
+  })().catch(e => { CUT.loading = null; throw e; });
+  return CUT.loading;
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+async function cutSource(s) {   // la foto originale alla risoluzione dello scontorno
+  const full = await createImageBitmap(s.blob), sc = Math.min(1, CUT_MAX / Math.max(full.width, full.height));
+  const c = canvasOf(Math.max(1, Math.round(full.width * sc)), Math.max(1, Math.round(full.height * sc)));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, c.width, c.height); full.close && full.close();
+  return c;
+}
+// Maschera dell'oggetto principale con l'IA: valori 0..1 su una griglia 320×320
+async function aiMask(src) {
+  const S = 320, c = canvasOf(S, S), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, S, S);
+  const d = g.getImageData(0, 0, S, S).data; let mx = 1e-6;
+  for (let i = 0; i < d.length; i += 4) mx = Math.max(mx, d[i], d[i + 1], d[i + 2]);
+  const M = [0.485, 0.456, 0.406], SD = [0.229, 0.224, 0.225], N = S * S, x = new Float32Array(3 * N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) for (let k = 0; k < 3; k++) x[k * N + p] = (d[i + k] / mx - M[k]) / SD[k];
+  const sess = await cutSession();
+  const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, S, S]) });
+  const o = out[sess.outputNames[0]].data; let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < N; i++) { lo = Math.min(lo, o[i]); hi = Math.max(hi, o[i]); }
+  const m = new Float32Array(N), k = Math.max(hi - lo, 1e-6);
+  for (let i = 0; i < N; i++) m[i] = (o[i] - lo) / k;
+  return { m, S };
+}
+// Applica la maschera (ingrandita alla misura della foto) come trasparenza; bordi un po' più netti
+function applyMask(src, maskCanvas) {
+  const W = src.width, H = src.height, c = canvasOf(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(maskCanvas, 0, 0, W, H);
+  const md = g.getImageData(0, 0, W, H).data;
+  g.clearRect(0, 0, W, H); g.drawImage(src, 0, 0);
+  const id = g.getImageData(0, 0, W, H), d = id.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = Math.round(255 * clamp((md[i] / 255 - 0.12) / 0.76, 0, 1));
+  g.putImageData(id, 0, 0); return c;
+}
+// Sfondo tinta unita (senza IA): toglie il colore dei bordi e tutto ciò che vi è collegato
+function flatMask(src, tol = 42) {
+  const W = src.width, H = src.height, g = src.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
+  let r = 0, gg = 0, b = 0, n = 0; const edge = [];
+  for (let x = 0; x < W; x++) edge.push(x, (H - 1) * W + x);
+  for (let y = 1; y < H - 1; y++) edge.push(y * W, y * W + W - 1);
+  for (const p of edge) { r += d[p * 4]; gg += d[p * 4 + 1]; b += d[p * 4 + 2]; n++; }
+  r /= n; gg /= n; b /= n;
+  let dev = 0; for (const p of edge) dev += Math.abs(d[p * 4] - r) + Math.abs(d[p * 4 + 1] - gg) + Math.abs(d[p * 4 + 2] - b); dev /= n * 3;
+  const dist = p => Math.max(Math.abs(d[p * 4] - r), Math.abs(d[p * 4 + 1] - gg), Math.abs(d[p * 4 + 2] - b));
+  const bg = new Uint8Array(W * H), q = new Int32Array(W * H); let qh = 0, qt = 0;
+  for (const p of edge) if (!bg[p] && dist(p) < tol) { bg[p] = 1; q[qt++] = p; }
+  while (qh < qt) {
+    const p = q[qh++], x = p % W, y = (p - x) / W;
+    const nb = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1];
+    for (const v of nb) if (v >= 0 && !bg[v] && dist(v) < tol) { bg[v] = 1; q[qt++] = v; }
+  }
+  const mc = canvasOf(W, H), mg = mc.getContext('2d'), md = mg.createImageData(W, H);
+  for (let p = 0; p < W * H; p++) { const a = bg[p] ? 0 : 255; md.data[p * 4] = md.data[p * 4 + 1] = md.data[p * 4 + 2] = 255; md.data[p * 4 + 3] = a; }
+  mg.putImageData(md, 0, 0);
+  const soft = canvasOf(W, H), sg = soft.getContext('2d'); sg.filter = 'blur(' + Math.max(1, Math.round(Math.max(W, H) / 900)) + 'px)'; sg.drawImage(mc, 0, 0);
+  return { mask: soft, removed: qt / (W * H), uneven: dev > 18 };
+}
+const toCutBlob = c => new Promise(res => c.toBlob(b => (b && b.type === 'image/webp') ? res(b) : c.toBlob(res, 'image/png'), 'image/webp', 0.92));
+// Foto pronta per il video: sfondo scelto + prodotto scontornato con una leggera ombra (calcolata una volta sola, non a ogni fotogramma)
+async function slideBitmap(p, s, maxDim, fcss) {
+  const vid = s.kind === 'video', cutOn = !vid && s.cutOn && s.cut, enh = !vid && s.enh ? s.enh : null, bok = !vid && !cutOn && s.bokeh && s.smask;
+  if (!cutOn && !enh && !bok) return loadBitmap(s.blob, maxDim, fcss);   // foto senza ritocchi: esattamente come prima
+  if (cutOn) {
+    const fb = await createImageBitmap(s.cut), sc = Math.min(1, maxDim / Math.max(fb.width, fb.height));
+    const w = Math.max(1, Math.round(fb.width * sc)), h = Math.max(1, Math.round(fb.height * sc)), fg = canvasOf(w, h);
+    fg.getContext('2d', { willReadFrequently: true }).drawImage(fb, 0, 0, w, h); fb.close && fb.close(); if (enh) applyEnh(fg, enh);
+    const c = canvasOf(w, h), g = c.getContext('2d'), B = p.brand, mode = CUT_BG[s.cutBg] ? s.cutBg : 'grad', L = Math.max(w, h);
+    g.imageSmoothingQuality = 'high';
+    if (mode === 'blur') {
+      const o = await scaledCanvas(s.blob, maxDim); if (enh) applyEnh(o, enh);
+      g.filter = `blur(${Math.max(2, Math.round(L * 0.012))}px) brightness(0.72) ${fcss || ''}`;
+      g.drawImage(o, -w * 0.04, -h * 0.04, w * 1.08, h * 1.08); g.filter = 'none';
+    } else if (mode === 'grad') {
+      g.fillStyle = B.bg; g.fillRect(0, 0, w, h);
+      const gr = g.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, L * 0.7);
+      gr.addColorStop(0, hexA(B.c1, 0.85)); gr.addColorStop(0.55, hexA(B.c1, 0.28)); gr.addColorStop(1, hexA(B.c1, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    } else { g.fillStyle = mode === 'brand' ? B.bg : mode === 'white' ? '#ffffff' : '#000000'; g.fillRect(0, 0, w, h); }
+    g.filter = `drop-shadow(0 ${Math.round(L * 0.012)}px ${Math.round(L * 0.018)}px rgba(0,0,0,${mode === 'white' ? 0.28 : 0.5})) ${fcss || ''}`;
+    g.drawImage(fg, 0, 0); g.filter = 'none';
+    return c;
+  }
+  const base = await scaledCanvas(s.blob, maxDim); if (enh) applyEnh(base, enh);
+  const w = base.width, h = base.height, c = canvasOf(w, h), g = c.getContext('2d');
+  if (bok) {   // effetto ritratto: sfondo sfocato, soggetto nitido sopra (bordi morbidi dalla mappa del soggetto)
+    const L = Math.max(w, h), k = [0, 0.006, 0.012, 0.02][clamp(+s.bokeh, 1, 3)];
+    g.filter = `blur(${Math.max(1, Math.round(L * k))}px) ${fcss || ''}`; g.drawImage(base, -w * 0.03, -h * 0.03, w * 1.06, h * 1.06); g.filter = 'none';
+    const mb = await createImageBitmap(s.smask), t = canvasOf(w, h), tg = t.getContext('2d');
+    tg.imageSmoothingQuality = 'high'; tg.drawImage(mb, 0, 0, w, h); mb.close && mb.close();
+    tg.globalCompositeOperation = 'source-in'; if (fcss) tg.filter = fcss; tg.drawImage(base, 0, 0);
+    g.drawImage(t, 0, 0);
+  } else { if (fcss) g.filter = fcss; g.drawImage(base, 0, 0); g.filter = 'none'; }
+  return c;
+}
+const cutKey = s => (s.cutOn && s.cut && s.kind !== 'video' ? `|cut:${s.cutBg || 'grad'}:${s.cut.size}:${cur.brand.c1}${cur.brand.bg}` : '')
+  + (s.enh ? '|e:' + s.enh.lo + s.enh.hi + s.enh.g : '') + (s.bokeh && s.smask ? `|b:${s.bokeh}:${s.smask.size}` : '') + (s.orig ? '|o:' + s.blob.size : '');
+// Esegue lo scontorno di una o più foto ('ai' = intelligenza artificiale, 'flat' = sfondo tinta unita)
+async function runCut(list, mode) {
+  list = list.filter(s => s && s.kind !== 'video');
+  if (!list.length) { toast('Nessuna foto da scontornare (le clip video non si scontornano)'); return 0; }
+  if (cutBusy) { toast('Sto già scontornando: attendi'); return 0; }
+  cutBusy = true; pause(); histCommit();
+  const proj = cur; let ok = 0, warn = '';
+  try {
+    opStart('Scontorno', mode === 'ai' && !CUT.sess ? 'Preparo lo scontorno: la prima volta scarico il modello (circa 18 MB)…' : 'Preparo…'); await tick();
+    if (mode === 'ai') await cutSession();
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]; if (cur !== proj) break;
+      opSet(i / list.length, `Scontorno la foto ${proj.slides.indexOf(s) + 1}${list.length > 1 ? ` (${i + 1} di ${list.length})` : ''}…`); await tick();
+      const t0 = performance.now(), src = await cutSource(s);
+      let mk;
+      if (mode === 'ai') { const { m, S } = await aiMask(src); const mc = canvasOf(S, S), mg = mc.getContext('2d'), id = mg.createImageData(S, S); for (let k = 0; k < S * S; k++) { id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = 255; id.data[k * 4 + 3] = Math.round(m[k] * 255); } mg.putImageData(id, 0, 0); mk = mc; }
+      else { const f = flatMask(src); mk = f.mask; if (f.uneven || f.removed < 0.05) warn = ' Lo sfondo non sembrava uniforme: se il risultato non va, prova «Scontorna (IA)».'; }
+      const blob = await toCutBlob(applyMask(src, mk));
+      s.cut = blob; s.cutOn = true; if (!CUT_BG[s.cutBg]) s.cutBg = 'grad'; dropPrev(s.id); ok++;
+      console.log('scontorno', mode, Math.round(performance.now() - t0), 'ms');
+    }
+    if (cur === proj) { renderSlides(); touch(); histCommit(); }
+    opSet(1, 'Fatto'); await tick();
+    opEnd(`${ok === 1 ? 'Foto scontornata' : ok + ' foto scontornate'}. Se serve, usa «🖌 Ritocca» per correggere i bordi.` + warn, 6000);
+  } catch (e) {
+    console.error('scontorno', e);
+    opEnd('Scontorno non riuscito: ' + (e && e.message || e) + (navigator.onLine ? '' : ' (la prima volta serve internet per scaricare il modello)'), 7000);
+  } finally { cutBusy = false; }
+  return ok;
+}
+let cutBusy = false;
+// --- Ritocco a pennello: aggiungi o togli parti della foto scontornata ---
+const CE = { s: null, orig: null, mk: null, W: 0, H: 0, mode: 'del', size: 4, drag: null, vc: $('#cecv') };
+async function openCutEditor(s) {
+  if (!s.cut) return; pause();
+  try {
+    const cb = await createImageBitmap(s.cut), W = cb.width, H = cb.height;
+    const o = await createImageBitmap(s.blob), oc = canvasOf(W, H); oc.getContext('2d').drawImage(o, 0, 0, W, H); o.close && o.close();
+    const mk = canvasOf(W, H), mg = mk.getContext('2d', { willReadFrequently: true }); mg.drawImage(cb, 0, 0); cb.close && cb.close();
+    mg.globalCompositeOperation = 'source-in'; mg.fillStyle = '#fff'; mg.fillRect(0, 0, W, H); mg.globalCompositeOperation = 'source-over';
+    Object.assign(CE, { s, orig: oc, mk, W, H, start: null });
+    const sc = Math.min(1, 720 / Math.max(W, H)); CE.vc.width = Math.round(W * sc); CE.vc.height = Math.round(H * sc);
+    CE.start = canvasOf(W, H); CE.start.getContext('2d').drawImage(mk, 0, 0);
+    $('#cutModal').hidden = false; ceDraw(); ceSeg();
+  } catch (e) { toast('Non riesco ad aprire il ritocco'); }
+}
+function ceDraw() {
+  const v = CE.vc, g = v.getContext('2d'), w = v.width, h = v.height, q = Math.max(8, Math.round(w / 32));
+  for (let y = 0; y < h; y += q) for (let x = 0; x < w; x += q) { g.fillStyle = ((x + y) / q) % 2 ? '#3a3f4b' : '#2a2e37'; g.fillRect(x, y, q, q); }
+  g.globalAlpha = 0.28; g.drawImage(CE.orig, 0, 0, w, h); g.globalAlpha = 1;   // l'originale si vede appena: è ciò che puoi "aggiungere"
+  const t = canvasOf(w, h), tg = t.getContext('2d'); tg.drawImage(CE.mk, 0, 0, w, h); tg.globalCompositeOperation = 'source-in'; tg.drawImage(CE.orig, 0, 0, w, h);
+  g.drawImage(t, 0, 0);
+}
+function ceSeg() { $$('#ceMode button').forEach(b => b.classList.toggle('on', b.dataset.v === CE.mode)); }
+function cePaint(x0, y0, x1, y1) {
+  const g = CE.mk.getContext('2d'), R = Math.max(CE.W, CE.H) * CE.size / 100;
+  g.globalCompositeOperation = CE.mode === 'del' ? 'destination-out' : 'source-over';
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (R * 0.35)));
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, gr = g.createRadialGradient(x, y, 0, x, y, R);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.65, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+const cePos = e => { const r = CE.vc.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * CE.W, y: (e.clientY - r.top) / r.height * CE.H }; };
+CE.vc.addEventListener('pointerdown', e => { if (!CE.s) return; CE.vc.setPointerCapture(e.pointerId); const p = cePos(e); CE.drag = p; cePaint(p.x, p.y, p.x, p.y); ceDraw(); });
+CE.vc.addEventListener('pointermove', e => { if (!CE.drag) return; const p = cePos(e); cePaint(CE.drag.x, CE.drag.y, p.x, p.y); CE.drag = p; ceDraw(); });
+const ceUp = () => { CE.drag = null; };
+CE.vc.addEventListener('pointerup', ceUp); CE.vc.addEventListener('pointercancel', ceUp);
+$('#ceMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; CE.mode = b.dataset.v; ceSeg(); };
+$('#ceSize').oninput = e => { CE.size = +e.target.value; };
+$('#ceReset').onclick = () => { const g = CE.mk.getContext('2d'); g.clearRect(0, 0, CE.W, CE.H); g.drawImage(CE.start, 0, 0); ceDraw(); };
+$('#ceClose').onclick = () => { CE.s = null; $('#cutModal').hidden = true; };
+$('#ceDone').onclick = async () => {
+  const s = CE.s; if (!s) return;
+  const c = canvasOf(CE.W, CE.H), g = c.getContext('2d'); g.drawImage(CE.mk, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(CE.orig, 0, 0);
+  histCommit(); s.cut = await toCutBlob(c); s.cutOn = true; dropPrev(s.id);
+  CE.s = null; $('#cutModal').hidden = true; renderSlides(); touch(); histCommit(); toast('Ritocco salvato');
+};
+
+/* ---------- Gomma magica (2.4) ----------
+   Cancella un oggetto e ricostruisce lo sfondo: modello MI-GAN (Picsart AI Research, ICCV 2023, licenza MIT),
+   file ufficiale verificato con SHA-256 (vendor/NOTICE-migan.txt). Gira sul dispositivo con lo stesso motore dello scontorno.
+   La foto modificata sostituisce s.blob; l'originale resta in s.orig e si può ripristinare. */
+const ERASE = { sess: null, loading: null };
+function eraseSession() {
+  if (ERASE.sess) return Promise.resolve(ERASE.sess);
+  if (!ERASE.loading) ERASE.loading = (async () => {
+    await ortReady();
+    const r = await fetch('vendor/migan_pipeline_v2.onnx'); if (!r.ok) throw new Error(r.status === 404 ? AI_MISSING : 'modello della gomma non scaricato (serve internet la prima volta)');
+    ERASE.sess = await ort.InferenceSession.create(await r.arrayBuffer(), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    return ERASE.sess;
+  })().catch(e => { ERASE.loading = null; throw e; });
+  return ERASE.loading;
+}
+// Riempie le zone segnate (maschera: alfa > 0 = da cancellare) e restituisce la foto ricostruita
+async function eraseRun(work, maskCanvas) {
+  const W = work.width, H = work.height, N = W * H;
+  const d = work.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const md = maskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const img = new Uint8Array(3 * N), mk = new Uint8Array(N); let any = 0;
+  for (let p = 0, i = 0; p < N; p++, i += 4) { img[p] = d[i]; img[N + p] = d[i + 1]; img[2 * N + p] = d[i + 2]; const hole = md[i + 3] > 20; mk[p] = hole ? 0 : 255; any += hole; }
+  if (!any) return null;
+  const sess = await eraseSession();
+  const out = await sess.run({ image: new ort.Tensor('uint8', img, [1, 3, H, W]), mask: new ort.Tensor('uint8', mk, [1, 1, H, W]) });
+  const o = out[sess.outputNames[0]].data, c = canvasOf(W, H), g = c.getContext('2d'), id = g.createImageData(W, H);
+  for (let p = 0, i = 0; p < N; p++, i += 4) { id.data[i] = o[p]; id.data[i + 1] = o[N + p]; id.data[i + 2] = o[2 * N + p]; id.data[i + 3] = 255; }
+  g.putImageData(id, 0, 0); return c;
+}
+const GE = { s: null, work: null, mask: null, hist: [], size: 3, drag: null, busy: false, vc: $('#gecv'), peek: false };
+async function openEraser(s) {
+  if (!s || s.kind === 'video') { toast('La gomma magica funziona sulle foto, non sulle clip'); return; }
+  pause();
+  try {
+    const b = await createImageBitmap(s.blob), W = b.width, H = b.height, work = canvasOf(W, H);
+    work.getContext('2d').drawImage(b, 0, 0); b.close && b.close();
+    Object.assign(GE, { s, work, mask: canvasOf(W, H), hist: [], drag: null, peek: false, orig: null });
+    const sc = Math.min(1, 760 / Math.max(W, H)); GE.vc.width = Math.round(W * sc); GE.vc.height = Math.round(H * sc);
+    $('#geInfo').textContent = 'Passa il dito sull\'oggetto da cancellare, coprendolo tutto con un po\' di margine.';
+    $('#eraseModal').hidden = false; geDraw(); geBtns();
+  } catch (e) { toast('Non riesco ad aprire la foto'); }
+}
+function geDraw() {
+  const v = GE.vc, g = v.getContext('2d'), w = v.width, h = v.height;
+  if (GE.peek && GE.orig) { g.drawImage(GE.orig, 0, 0, w, h); return; }
+  g.drawImage(GE.work, 0, 0, w, h);
+  g.globalAlpha = 0.55; g.drawImage(GE.mask, 0, 0, w, h); g.globalAlpha = 1;
+}
+function geBtns() { $('#geUndo').disabled = !GE.hist.length || GE.busy; $('#geRun').disabled = GE.busy; $('#geDone').disabled = GE.busy; $('#geClear').disabled = GE.busy; }
+function gePaint(x0, y0, x1, y1) {
+  const g = GE.mask.getContext('2d'), R = Math.max(GE.work.width, GE.work.height) * GE.size / 100;
+  g.strokeStyle = g.fillStyle = 'rgba(255,40,80,1)'; g.lineWidth = R * 2; g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  g.beginPath(); g.arc(x1, y1, R, 0, Math.PI * 2); g.fill();
+}
+const gePos = e => { const r = GE.vc.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * GE.work.width, y: (e.clientY - r.top) / r.height * GE.work.height }; };
+GE.vc.addEventListener('pointerdown', e => { if (!GE.s || GE.busy) return; GE.vc.setPointerCapture(e.pointerId); const p = gePos(e); GE.drag = p; gePaint(p.x, p.y, p.x, p.y); geDraw(); });
+GE.vc.addEventListener('pointermove', e => { if (!GE.drag) return; const p = gePos(e); gePaint(GE.drag.x, GE.drag.y, p.x, p.y); GE.drag = p; geDraw(); });
+const geUp = () => { GE.drag = null; };
+GE.vc.addEventListener('pointerup', geUp); GE.vc.addEventListener('pointercancel', geUp);
+$('#geSize').oninput = e => { GE.size = +e.target.value; };
+$('#geClear').onclick = () => { GE.mask.getContext('2d').clearRect(0, 0, GE.mask.width, GE.mask.height); geDraw(); };
+$('#geRun').onclick = async () => {
+  if (!GE.s || GE.busy) return;
+  GE.busy = true; geBtns();
+  $('#geInfo').textContent = ERASE.sess ? 'Cancello…' : 'La prima volta scarico il modello della gomma (circa 28 MB)…';
+  try {
+    const t0 = performance.now(), res = await eraseRun(GE.work, GE.mask);
+    if (!res) { $('#geInfo').textContent = 'Prima passa il dito sull\'oggetto da cancellare.'; }
+    else {
+      GE.hist.push(GE.work); GE.work = res; GE.mask.getContext('2d').clearRect(0, 0, GE.mask.width, GE.mask.height);
+      console.log('gomma', Math.round(performance.now() - t0), 'ms');
+      $('#geInfo').textContent = 'Fatto. Se resta qualcosa, ripassa e premi di nuovo «Cancella». «Indietro» annulla l\'ultima cancellazione.';
+    }
+  } catch (e) { console.error('gomma', e); $('#geInfo').textContent = 'Non riuscito: ' + (e && e.message || e) + (navigator.onLine ? '' : ' (la prima volta serve internet)'); }
+  GE.busy = false; geBtns(); geDraw();
+};
+$('#geUndo').onclick = () => { if (!GE.hist.length || GE.busy) return; GE.work = GE.hist.pop(); geDraw(); geBtns(); };
+// tenere premuto «Confronta» mostra la foto com'era all'apertura
+const gePeek = on => async () => { if (on && !GE.orig) { GE.orig = GE.hist[0] || GE.work; } GE.peek = on; geDraw(); };
+$('#gePeek').addEventListener('pointerdown', gePeek(true)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('#gePeek').addEventListener(ev, gePeek(false)));
+$('#geClose').onclick = async () => { if (GE.hist.length && !await askConfirm('Chiudere senza salvare le cancellazioni?')) return; GE.s = null; GE.orig = null; $('#eraseModal').hidden = true; };
+$('#geDone').onclick = async () => {
+  const s = GE.s; if (!s || GE.busy) return;
+  if (!GE.hist.length) { GE.s = null; GE.orig = null; $('#eraseModal').hidden = true; return; }
+  const blob = await new Promise(r => GE.work.toBlob(r, 'image/jpeg', 0.92));
+  histCommit(); if (!s.orig) s.orig = s.blob; s.blob = blob; delete s.smask; dropPrev(s.id);
+  if (s.bokeh || s.enh) setTimeout(async () => { if (s.enh) s.enh = await enhParams(s.blob); if (s.bokeh) await runAuto([s], 'mask', true); dropPrev(s.id); touch(); }, 50);
+  GE.s = null; GE.orig = null; $('#eraseModal').hidden = true; renderSlides(); touch(); histCommit();
+  toast(s.cut ? 'Foto modificata. Questa foto era scontornata: rifai lo scontorno per usare la versione nuova.' : 'Oggetto cancellato. Puoi sempre «Ripristinare la foto originale».', 5000);
+};
+
+/* ---------- Foto più belle in automatico (2.5) ----------
+   - Inquadratura intelligente: il modello dello scontorno trova il prodotto e l'inquadratura (s.fx, s.fy) lo mette al centro, in 9:16 e in 16:9.
+   - Effetto ritratto: sfondo sfocato dietro il soggetto (s.bokeh 1-3), con la "mappa del soggetto" s.smask calcolata una volta.
+   - Migliora luce e colori: correzione classica (livelli, bilanciamento del bianco, luminosità), senza IA; parametri fissi in s.enh.
+   Tutto si calcola quando la foto viene caricata in memoria: nessun costo per fotogramma, anteprima = esportazione. */
+const BOKEH = { 0: 'Nessuno', 1: 'Leggero', 2: 'Medio', 3: 'Forte' };
+async function scaledCanvas(blob, maxDim) {
+  const b = await createImageBitmap(blob), sc = Math.min(1, maxDim / Math.max(b.width, b.height));
+  const c = canvasOf(Math.max(1, Math.round(b.width * sc)), Math.max(1, Math.round(b.height * sc))), g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c;
+}
+// Calcola i parametri di miglioramento su una copia piccola (sempre la stessa: risultato identico in anteprima ed esportazione)
+async function enhParams(blob) {
+  const c = await scaledCanvas(blob, 256), d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, N = d.length / 4;
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  for (let i = 0; i < d.length; i += 4) { hist[0][d[i]]++; hist[1][d[i + 1]]++; hist[2][d[i + 2]]++; hist[3][Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])]++; }
+  const pct = (h, q) => { let a = 0; for (let v = 0; v < 256; v++) { a += h[v]; if (a >= q * N) return v; } return 255; };
+  const lL = pct(hist[3], 0.005), hL = pct(hist[3], 0.995), lo = [], hi = [];
+  for (let k = 0; k < 3; k++) {   // metà correzione per canale (bilanciamento del bianco), metà comune: niente dominanti esagerate
+    lo.push(clamp(Math.round((pct(hist[k], 0.005) + lL) / 2), 0, 70));
+    hi.push(clamp(Math.round((pct(hist[k], 0.995) + hL) / 2), 170, 255));
+    if (hi[k] - lo[k] < 60) { lo[k] = 0; hi[k] = 255; }
+  }
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) { let y = 0; for (let k = 0; k < 3; k++) y += [0.299, 0.587, 0.114][k] * clamp((d[i + k] - lo[k]) / (hi[k] - lo[k]), 0, 1); sum += y; }
+  const mean = clamp(sum / N, 0.05, 0.95), gm = clamp(Math.log(0.47) / Math.log(mean), 0.72, 1.35);
+  return { lo, hi, g: Math.round(gm * 1000) / 1000 };
+}
+function applyEnh(c, e) {
+  const g = c.getContext('2d', { willReadFrequently: true }), id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+  const lut = [0, 1, 2].map(k => { const t = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) t[v] = Math.round(255 * Math.pow(clamp((v - e.lo[k]) / (e.hi[k] - e.lo[k]), 0, 1), e.g)); return t; });
+  for (let i = 0; i < d.length; i += 4) { d[i] = lut[0][d[i]]; d[i + 1] = lut[1][d[i + 1]]; d[i + 2] = lut[2][d[i + 2]]; }
+  g.putImageData(id, 0, 0); return c;
+}
+// Mappa del soggetto (dove sta il prodotto): calcolata con l'IA dello scontorno e salvata come immagine piccola
+async function computeSaliency(s) {
+  const b = await createImageBitmap(s.blob), { m, S } = await aiMask(b); b.close && b.close();
+  const mc = canvasOf(S, S), mg = mc.getContext('2d'), id = mg.createImageData(S, S);
+  let sw = 0, sx = 0, sy = 0;
+  for (let k = 0; k < S * S; k++) {
+    const a = clamp((m[k] - 0.12) / 0.76, 0, 1);
+    id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = 255; id.data[k * 4 + 3] = Math.round(a * 255);
+    if (a > 0.5) { const x = k % S, y = (k - x) / S; sw += a; sx += a * (x + 0.5); sy += a * (y + 0.5); }
+  }
+  mg.putImageData(id, 0, 0);
+  const blob = await new Promise(r => mc.toBlob(r, 'image/png'));
+  return { blob, area: sw / (S * S), fx: sw ? sx / sw / S : 0.5, fy: sw ? sy / sw / S : 0.5 };
+}
+let autoBusy = false;
+// what: 'frame' (inquadra), 'mask' (prepara l'effetto ritratto), 'enh' (migliora luce e colori)
+async function runAuto(list, what, quiet) {
+  list = list.filter(s => s && s.kind !== 'video');
+  if (!list.length) { toast('Nessuna foto (le clip video non si modificano)'); return 0; }
+  if (autoBusy || cutBusy) { toast('Sto già lavorando sulle foto: attendi'); return 0; }
+  autoBusy = true; if (!quiet) { pause(); histCommit(); }
+  const proj = cur, ai = what !== 'enh'; let ok = 0, weak = 0;
+  try {
+    if (!quiet) { opStart(what === 'enh' ? 'Miglioro le foto' : what === 'frame' ? 'Inquadratura automatica' : 'Effetto ritratto', ai && !CUT.sess ? 'La prima volta scarico il modello che riconosce il soggetto (circa 18 MB)…' : 'Preparo…'); await tick(); }
+    if (ai) await cutSession();
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]; if (cur !== proj) break;
+      if (!quiet) { opSet(i / list.length, `Foto ${proj.slides.indexOf(s) + 1}${list.length > 1 ? ` (${i + 1} di ${list.length})` : ''}…`); await tick(); }
+      if (what === 'enh') s.enh = await enhParams(s.blob);
+      else {
+        const r = await computeSaliency(s); s.smask = r.blob;
+        if (what === 'frame') { if (r.area < 0.01) weak++; else { s.fx = Math.round(r.fx * 1000) / 1000; s.fy = Math.round(r.fy * 1000) / 1000; } }
+        if (what === 'mask' && !s.bokeh) s.bokeh = 2;
+      }
+      dropPrev(s.id); ok++;
+    }
+    if (cur === proj) { renderSlides(); touch(); histCommit(); }
+    if (!quiet) {
+      opSet(1, 'Fatto'); await tick();
+      const msg = what === 'enh' ? `Luce e colori migliorati in ${ok === 1 ? '1 foto' : ok + ' foto'}. Puoi toglierlo foto per foto.`
+        : what === 'frame' ? `Prodotto al centro in ${ok - weak === 1 ? '1 foto' : (ok - weak) + ' foto'}.` + (weak ? ` In ${weak} foto non ho trovato un soggetto chiaro.` : '') + ' Vale sia in 9:16 sia in 16:9; puoi sempre ritoccare con «Inquadratura…».'
+        : 'Effetto ritratto pronto: scegli l\'intensità nella foto.';
+      opEnd(msg, 6000);
+    }
+  } catch (e) { console.error('auto', e); if (!quiet) opEnd('Non riuscito: ' + (e && e.message || e) + (navigator.onLine ? '' : ' (la prima volta serve internet per scaricare il modello)'), 7000); }
+  finally { autoBusy = false; }
+  return ok;
+}
+$('#btnAutoFrame').onclick = () => runAuto(cur.slides, 'frame');
+$('#btnAutoEnh').onclick = () => runAuto(cur.slides, 'enh');
+
 /* ---------- Esportazione ---------- */
 let outURL = null, outBlob = null, outName = '', cancelFlag = false, wakeLock = null;
 function resetResult() { $('#result').hidden = true; if (outURL) { URL.revokeObjectURL(outURL); outURL = null; } outBlob = null; $('#progWrap').hidden = true; $('#progTxt').textContent = ''; }
@@ -1633,7 +2691,7 @@ async function exportFast(p, tl, setProg) {
     setProg(0, 'Preparazione delle foto…');
     await loadFonts();
     const maxDim = p.res >= 1080 ? 1920 : 1280;
-    for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
+    for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await slideBitmap(p, s, maxDim, FILTERS[filterFor(p, s)].css));
     if (p.logo) { try { logo = await loadBitmap(p.logo, 512); } catch (e) { } }
     const ec = document.createElement('canvas'); ec.width = w; ec.height = h;
     const ex = ec.getContext('2d');
@@ -1736,7 +2794,7 @@ $('#btnExport').onclick = async () => {
     setProg(0, 'Preparazione delle foto…');
     await loadFonts();
     const maxDim = p.res >= 1080 ? 1920 : 1280;
-    for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await loadBitmap(s.blob, maxDim, FILTERS[filterFor(p, s)].css));
+    for (const s of p.slides) if (s.kind !== 'video') imgs.set(s.id, await slideBitmap(p, s, maxDim, FILTERS[filterFor(p, s)].css));
     if (p.logo) { try { logo = await loadBitmap(p.logo, 512); } catch (e) { } }
     const { w, h } = dimsOf(p, p.res);
     const ec = document.createElement('canvas'); ec.width = w; ec.height = h;
@@ -1856,7 +2914,8 @@ function sanitizeStyle(d, base) {
     brand: { c1: col_(br.c1, base.brand.c1), c2: col_(br.c2, base.brand.c2), bg: col_(br.bg, base.brand.bg), font: ok_(br.font, Object.keys(FONTS), 'moderno') },
     logoName: txt_(d.logoName, 120),
     logoPos: ok_(d.logoPos, ['tl', 'tr', 'bl', 'br'], 'tr'),
-    logoSize: num_(d.logoSize, 6, 40, base.logoSize)
+    logoSize: num_(d.logoSize, 6, 40, base.logoSize),
+    tanim: sanAnim(d.tanim)
   };
 }
 
@@ -1868,7 +2927,7 @@ async function packBackup(projs, tpls) {
   const ref = b => { if (!b) return null; blobs.push(b); return blobs.length - 1; };
   const out = {
     app: 'video-creator', v: 1,
-    projects: projs.map(p => ({ ...p, logo: ref(p.logo), music: ref(p.music), voice: ref(p.voice), slides: p.slides.map(s => ({ ...s, blob: ref(s.blob), thumb: ref(s.thumb) })) })),
+    projects: projs.map(p => ({ ...p, logo: ref(p.logo), music: ref(p.music), voice: ref(p.voice), slides: p.slides.map(s => ({ ...s, blob: ref(s.blob), thumb: ref(s.thumb), cut: ref(s.cut), orig: ref(s.orig), smask: ref(s.smask) })) })),
     templates: tpls.map(t => ({ ...t, data: { ...t.data, logo: ref(t.data.logo) } }))
   };
   out.blobs = blobs.map(b => ({ size: b.size, type: b.type }));
@@ -1902,8 +2961,11 @@ async function unpackBackup(file, opts = {}) {
       voiceVol: num_(p.voiceVol, 0, 100, 100), voiceOffset: num_(p.voiceOffset, 0, 3600, 0),
       duckOn: p.duckOn !== false, duckLevel: num_(p.duckLevel, 0, 100, 35),
       musicStart: num_(p.musicStart, 0, 3600, 0), bpm: num_(p.bpm, 0, 220, 0),
+      tanim: sanAnim(p.tanim) || { ...ANIM_LEGACY },   // backup di versioni precedenti: testi come prima
+      cards: sanCards(p.cards),
       sub: {
         on: !!(p.sub && p.sub.on), text: txt_(p.sub && p.sub.text, 4000), pos: ok_(p.sub && p.sub.pos, ['bottom', 'center', 'top'], 'bottom'),
+        anim: sanAnim(p.sub && p.sub.anim) || { ...ANIM_OFF },
         cues: ((p.sub && Array.isArray(p.sub.cues)) ? p.sub.cues : []).slice(0, 200).map(c => ({ a: num_(c.a, 0, 36000, 0), b: num_(c.b, 0, 36000, 0), t: txt_(c.t, 120) }))
       },
       slides: (p.slides || []).map(s => {
@@ -1911,13 +2973,21 @@ async function unpackBackup(file, opts = {}) {
           id: uid(), blob: get(s.blob), title: txt_(s.title, 80), sub: txt_(s.sub, 40),
           dur: s.dur ? num_(s.dur, 0.5, s.kind === 'video' ? 60 : 15, null) : null, motion: ok_(s.motion, ['', ...Object.keys(MOTIONS)], ''),
           filter: ok_(s.filter, ['', ...Object.keys(FILTERS)], ''), tpos: ok_(s.tpos, ['', ...TEXTPOS], ''),
-          ...(s.fx != null ? { fx: num_(s.fx, 0, 1, 0.5), fy: num_(s.fy, 0, 1, 0.5) } : {}), ...(s.zoom ? { zoom: num_(s.zoom, 1, 3, 1) } : {})
+          ...(s.fx != null ? { fx: num_(s.fx, 0, 1, 0.5), fy: num_(s.fy, 0, 1, 0.5) } : {}), ...(s.zoom ? { zoom: num_(s.zoom, 1, 3, 1) } : {}),
+          ...(sanAnim(s.atitle) ? { atitle: sanAnim(s.atitle) } : {})
         };
         if (Array.isArray(s.texts)) o.texts = s.texts.slice(0, 4).map(t => ({
           id: uid(), text: txt_(t.text, 80), x: num_(t.x, 5, 95, 50), y: num_(t.y, 5, 95, 50),
-          size: num_(t.size, 0.5, 3, 1), color: ok_(t.color, ['c2', 'c1', 'w', 'k'], 'c2')
+          size: num_(t.size, 0.5, 3, 1), color: ok_(t.color, ['c2', 'c1', 'w', 'k'], 'c2'),
+          ...(sanAnim(t.anim) ? { anim: sanAnim(t.anim) } : {})
         }));
         if (s.kind === 'video') { o.kind = 'video'; o.thumb = get(s.thumb); o.src = num_(s.src, 0.1, 36000, 10); o.vstart = num_(s.vstart, 0, 36000, 0); }
+        else if (get(s.cut)) { o.cut = get(s.cut); o.cutOn = s.cutOn !== false; o.cutBg = ok_(s.cutBg, Object.keys(CUT_BG), 'grad'); }   // 2.3: foto scontornata
+        if (s.kind !== 'video' && get(s.orig)) o.orig = get(s.orig);   // 2.4: originale prima della gomma magica
+        if (s.kind !== 'video') {   // 2.5: ritocchi automatici
+          if (get(s.smask)) { o.smask = get(s.smask); if (s.bokeh) o.bokeh = num_(s.bokeh, 1, 3, 2); }
+          const e = s.enh; if (e && Array.isArray(e.lo) && Array.isArray(e.hi)) o.enh = { lo: [0, 1, 2].map(k => num_(e.lo[k], 0, 120, 0)), hi: [0, 1, 2].map(k => num_(e.hi[k], 135, 255, 255)), g: num_(e.g, 0.5, 2, 1) };
+        }
         return o;
       }).filter(s => s.blob && (s.kind !== 'video' || s.thumb))
     };
@@ -1932,13 +3002,16 @@ async function unpackBackup(file, opts = {}) {
 }
 async function exportBackup(projs, tpls, name) {
   try {
-    toast('Preparo il file di backup…', 60000);
+    const size = projs.reduce((a, p) => a + projSize(p), 0);
+    opStart('Backup', `Preparo ${projs.length} ${projs.length === 1 ? 'progetto' : 'progetti'}${tpls.length ? ` e ${tpls.length} modelli` : ''} (circa ${fmtMB(size)})…`); await tick();
     const blob = await packBackup(projs, tpls);
+    opSet(0.8, 'Creo il file…'); await tick();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 120000);
-    toast(`Backup creato: ${name} (${(blob.size / 1048576).toFixed(1)} MB)`, 4500);
-  } catch (e) { toast('Backup non riuscito: ' + e.message, 5000); }
+    opSet(1, 'Fatto'); await tick();
+    opEnd(`Backup creato: ${name} (${fmtMB(blob.size)}). Lo trovi nei file scaricati del dispositivo.`, 6000);
+  } catch (e) { opEnd('Backup non riuscito: ' + e.message, 6000); }
 }
 $('#btnBackupAll').onclick = async () => {
   const ps = await DB.all(), ts = await DB.all('templates');
@@ -1949,14 +3022,16 @@ $('#btnImport').onclick = () => $('#fImport').click();
 $('#fImport').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    toast('Importo il backup…', 60000);
+    opStart('Importazione', `Leggo il file (${fmtMB(f.size)})…`); await tick();
     const { projects: ps, templates: ts } = await unpackBackup(f);
     if (!ps.length && !ts.length) throw new Error('il file non contiene progetti');
-    for (const p of ps) await DB.put(p);
-    for (const t of ts) await DB.put(t, 'templates');
-    await renderHome(); syncSoon(2000);
-    toast(`Importati ${ps.length} progetti e ${ts.length} modelli`, 4000);
-  } catch (err) { toast('Importazione non riuscita: ' + err.message, 6000); }
+    const n = ps.length + ts.length; let k = 0;
+    for (const p of ps) { opSet(k / n, `Salvo «${p.name}» (${++k} di ${n})`); await DB.put(p); await tick(); }
+    for (const t of ts) { opSet(k / n, `Salvo il modello «${t.name}» (${++k} di ${n})`); await DB.put(t, 'templates'); }
+    await renderHome(); syncSoon(2000); loadTemplates();
+    opSet(1, 'Fatto'); await tick();
+    opEnd(`Importati ${ps.length} progetti e ${ts.length} modelli`, 4000);
+  } catch (err) { opEnd('Importazione non riuscita: ' + err.message, 6000); }
 };
 async function updateStorage() {
   try {
@@ -1967,16 +3042,18 @@ async function updateStorage() {
 
 /* ---------- Modelli di stile ---------- */
 const B_ = (i, font) => ({ c1: PRESETS[i].c1, c2: PRESETS[i].c2, bg: PRESETS[i].bg, font });
+const A_ = (i, o, d, w) => ({ in: i, out: o, dur: d, delay: w });   // animazione dei testi proposta dal modello
 const BUILTIN_TPL = [
-  { id: 'b:promo',    name: 'Promo veloce (9:16)',      data: { format: '9:16', defaultDur: 2,   motion: 'in',    transition: 'slide', td: 0.4, brand: B_(0, 'impatto'), filter: 'vivido', textPos: 'bottom',  logoPos: 'tr', logoSize: 16 } },
-  { id: 'b:social',   name: 'Storia social (9:16)',     data: { format: '9:16', defaultDur: 3,   motion: 'out',   transition: 'zoom',  td: 0.6, brand: B_(1, 'moderno'), filter: 'none', textPos: 'center',  logoPos: 'br', logoSize: 18 } },
-  { id: 'b:elegante', name: 'Elegante e lento (16:9)',  data: { format: '16:9', defaultDur: 4.5, motion: 'right', transition: 'fade',  td: 1.0, brand: B_(2, 'elegante'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12 } },
-  { id: 'b:lusso',     name: 'Lusso (16:9)',             data: { format: '16:9', defaultDur: 4,   motion: 'in',    transition: 'fade',  td: 1.2, brand: B_(2, 'playfair'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 11 } },
-  { id: 'b:sport',    name: 'Energia sport (9:16)',     data: { format: '9:16', defaultDur: 1.8, motion: 'in',    transition: 'slide', td: 0.3, brand: B_(0, 'oswald'), filter: 'vivido', textPos: 'center', logoPos: 'tr', logoSize: 15 } },
-  { id: 'b:ricordo',  name: 'Ricordi e viaggi (16:9)',  data: { format: '16:9', defaultDur: 4,   motion: 'right', transition: 'fade',  td: 1.0, brand: B_(1, 'pacifico'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12 } },
-  { id: 'b:negozio',  name: 'Negozio e prodotti (9:16)', data: { format: '9:16', defaultDur: 2.5, motion: 'left',  transition: 'zoom',  td: 0.5, brand: B_(3, 'montserrat'), filter: 'vivido', textPos: 'bottom', logoPos: 'tl', logoSize: 16 } },
-  { id: 'b:minimal',  name: 'Minimal (16:9)',           data: { format: '16:9', defaultDur: 3.5, motion: 'left',  transition: 'fade',  td: 0.8, brand: B_(4, 'leggero'), filter: 'none', textPos: 'bottom',  logoPos: 'tl', logoSize: 12 } }
+  { id: 'b:promo',    name: 'Promo veloce (9:16)',      data: { format: '9:16', defaultDur: 2,   motion: 'in',    transition: 'slide', td: 0.4, brand: B_(0, 'impatto'), filter: 'vivido', textPos: 'bottom',  logoPos: 'tr', logoSize: 16, tanim: A_('bounce', 'fade', 's', 0.15) } },
+  { id: 'b:social',   name: 'Storia social (9:16)',     data: { format: '9:16', defaultDur: 3,   motion: 'out',   transition: 'zoom',  td: 0.6, brand: B_(1, 'moderno'), filter: 'none', textPos: 'center',  logoPos: 'br', logoSize: 18, tanim: A_('words', 'fade', 'm', 0.2) } },
+  { id: 'b:elegante', name: 'Elegante e lento (16:9)',  data: { format: '16:9', defaultDur: 4.5, motion: 'right', transition: 'fade',  td: 1.0, brand: B_(2, 'elegante'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12, tanim: A_('fade', 'fade', 'l', 0.5) } },
+  { id: 'b:lusso',     name: 'Lusso (16:9)',             data: { format: '16:9', defaultDur: 4,   motion: 'in',    transition: 'fade',  td: 1.2, brand: B_(2, 'playfair'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 11, tanim: A_('underline', 'fade', 'l', 0.4) } },
+  { id: 'b:sport',    name: 'Energia sport (9:16)',     data: { format: '9:16', defaultDur: 1.8, motion: 'in',    transition: 'slide', td: 0.3, brand: B_(0, 'oswald'), filter: 'vivido', textPos: 'center', logoPos: 'tr', logoSize: 15, tanim: A_('left', 'right', 's', 0.1) } },
+  { id: 'b:ricordo',  name: 'Ricordi e viaggi (16:9)',  data: { format: '16:9', defaultDur: 4,   motion: 'right', transition: 'fade',  td: 1.0, brand: B_(1, 'pacifico'), filter: 'caldo', textPos: 'bottom', logoPos: 'br', logoSize: 12, tanim: A_('type', 'fade', 'm', 0.3) } },
+  { id: 'b:negozio',  name: 'Negozio e prodotti (9:16)', data: { format: '9:16', defaultDur: 2.5, motion: 'left',  transition: 'zoom',  td: 0.5, brand: B_(3, 'montserrat'), filter: 'vivido', textPos: 'bottom', logoPos: 'tl', logoSize: 16, tanim: A_('highlight', 'fade', 'm', 0.2) } },
+  { id: 'b:minimal',  name: 'Minimal (16:9)',           data: { format: '16:9', defaultDur: 3.5, motion: 'left',  transition: 'fade',  td: 0.8, brand: B_(4, 'leggero'), filter: 'none', textPos: 'bottom',  logoPos: 'tl', logoSize: 12, tanim: A_('up', 'fade', 'm', 0.3) } }
 ];
+const tplAnim = t => (t && t.data && t.data.tanim) || ANIM_DEF;   // i modelli salvati prima della 2.2 propongono la dissolvenza media
 let userTpls = [];
 const findTpl = id => BUILTIN_TPL.find(t => t.id === id) || userTpls.find(t => t.id === id);
 async function loadTemplates(selectId) {
@@ -1985,12 +3062,16 @@ async function loadTemplates(selectId) {
   $('#sTpl').innerHTML = `<optgroup label="Predefiniti">${BUILTIN_TPL.map(opt).join('')}</optgroup>` +
     (userTpls.length ? `<optgroup label="I miei modelli">${userTpls.map(opt).join('')}</optgroup>` : '');
   if (selectId) $('#sTpl').value = selectId;
+  tplInfo();
 }
+function tplInfo() { const t = findTpl($('#sTpl').value), el = $('#tplInfo'); if (el) el.textContent = t ? 'Animazione dei testi proposta: ' + ANIM_IN[tplAnim(t).in] + ' (' + ADUR_L[tplAnim(t).dur].toLowerCase() + ').' : ''; }
+$('#sTpl').addEventListener('change', tplInfo);
 $('#btnTplApply').onclick = async () => {
   const t = findTpl($('#sTpl').value); if (!t) return;
-  if (!await askConfirm(`Applicare il modello «${t.name}»? Cambia formato, ritmo, colori e carattere. Le foto e la musica restano; le durate e i movimenti personalizzati delle singole foto vengono azzerati.`)) return;
+  if (!await askConfirm(`Applicare il modello «${t.name}»? Cambia formato, ritmo, colori, carattere e animazione dei testi (${ANIM_IN[tplAnim(t).in]}). Le foto e la musica restano; durate, movimenti e animazioni personalizzate delle singole foto vengono azzerati.`)) return;
   const d = t.data;
-  Object.assign(cur, { format: d.format, defaultDur: d.defaultDur, motion: d.motion, transition: d.transition, td: d.td, brand: { ...d.brand }, filter: d.filter || 'none', textPos: d.textPos || 'bottom', logoPos: d.logoPos, logoSize: d.logoSize });
+  Object.assign(cur, { format: d.format, defaultDur: d.defaultDur, motion: d.motion, transition: d.transition, td: d.td, brand: { ...d.brand }, filter: d.filter || 'none', textPos: d.textPos || 'bottom', logoPos: d.logoPos, logoSize: d.logoSize, tanim: { ...tplAnim(t) } });
+  cur.slides.forEach(s => { delete s.atitle; (s.texts || []).forEach(x => delete x.anim); });
   prevCache.clear(); loading.clear();
   if ('logo' in d) { cur.logo = d.logo || null; cur.logoName = d.logo ? (d.logoName || 'logo') : ''; await setLogoBmp(); }
   cur.slides.forEach(s => { if (s.kind !== 'video') s.dur = null; s.motion = ''; });
@@ -2000,7 +3081,7 @@ $('#btnTplSave').onclick = async () => {
   const name = await askText('Nome del modello:', cur.name); if (name === null || !name.trim()) return;
   const t = {
     id: uid(), name: name.trim().slice(0, 50), created: Date.now(),
-    data: { format: cur.format, defaultDur: cur.defaultDur, motion: cur.motion, transition: cur.transition, td: cur.td, brand: { ...cur.brand }, filter: cur.filter, textPos: cur.textPos, logo: cur.logo, logoName: cur.logoName, logoPos: cur.logoPos, logoSize: cur.logoSize }
+    data: { format: cur.format, defaultDur: cur.defaultDur, motion: cur.motion, transition: cur.transition, td: cur.td, brand: { ...cur.brand }, filter: cur.filter, textPos: cur.textPos, logo: cur.logo, logoName: cur.logoName, logoPos: cur.logoPos, logoSize: cur.logoSize, tanim: { ...cur.tanim } }
   };
   await DB.put(t, 'templates'); await loadTemplates(t.id); toast('Modello salvato'); syncSoon(2000);
 };
@@ -2019,6 +3100,399 @@ $('#btnInstall').onclick = async () => { if (!deferredInstall) return; deferredI
 window.addEventListener('appinstalled', () => $('#btnInstall').hidden = true);
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
 window.addEventListener('pagehide', () => { flushSave(); });
+/* ---------- Assistente vocale (comandi per usare Video Creator) ---------- */
+// Capisce solo comandi dell'app. Il riconoscimento della voce lo fa il browser: dove possibile sul dispositivo,
+// altrimenti (solo se lo consenti) con il servizio vocale online del browser. I comandi vengono poi eseguiti qui, senza AI.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const vaNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9.,%\s']/g, ' ').replace(/\s+/g, ' ').trim();
+const VA_NUM = (() => {
+  const m = { zero: 0, uno: 1, una: 1, un: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90, cento: 100, mezzo: 0.5, mezza: 0.5 };
+  const un = ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove'];
+  for (const [w, v] of Object.entries({ venti: 20, trenta: 30, quaranta: 40, cinquanta: 50, sessanta: 60, settanta: 70, ottanta: 80, novanta: 90 }))
+    un.forEach((u, i) => { m[(i === 0 || i === 7 ? w.slice(0, -1) : w) + u] = v + i + 1; });
+  return m;
+})();
+function vaNum(s) {
+  s = vaNorm(s).replace(',', '.'); const d = s.match(/\d+(\.\d+)?/); if (d) return parseFloat(d[0]);
+  const w = s.split(' ').filter(Boolean); let sum = 0, any = false;
+  for (const x of w) if (x in VA_NUM) { sum += VA_NUM[x]; any = true; } else if (x === 'e' && any) continue; else if (any) break;
+  return any ? sum : null;
+}
+const vaPick = (arg, map) => { const a = vaNorm(arg); for (const [k, lbl] of Object.entries(map)) { const l = vaNorm(typeof lbl === 'string' ? lbl : lbl.label); if (a === l || a.includes(l) || l.includes(a) && a.length > 2) return k; } return null; };
+const vaNeedEditor = () => cur ? null : 'Apri prima un progetto.';
+function vaSet(el, v, ev = 'input') { el.value = v; el.dispatchEvent(new Event(ev, { bubbles: true })); }
+async function createProject(name) {
+  if (!DB.db) { toast('Il database non è pronto: chiudi le altre finestre dell\'app e riavvia', 6000); return false; }
+  try { const p = newProject((name || '').trim() || 'Nuovo video'); await DB.put(p); openProject(p); return true; }
+  catch (err) { console.error(err); toast('Non riesco a creare il progetto: ' + (err && err.message || err), 8000); return false; }
+}
+// Riconosce il nome di un'animazione detto a voce (anche con parole simili)
+function animPick(str, out) {
+  const a = vaNorm(str), map = out ? ANIM_OUT : ANIM_IN;
+  const L = [['type', /macchin|scriver|lettera|digit|cancell/], ['words', /parola|parole/], ['bounce', /rimbalz|salt/], ['underline', /sottolin/], ['highlight', /evidenz/],
+    ['counter', /contator|conteggi|contare|numer|prezz|cifr/], ['zoom', /zoom|ingrand|rimpicc/], ['down', /dall.?alto|da sopra|scend|verso il basso|in basso/], ['up', /dal basso|da sotto|sale|salir|verso l.?alto|in alto/],
+    ['left', /sinistra/], ['right', /destra/], ['fade', /dissolv|sfum/], ['classic', /classic|come prima/], ['up', /scorr/], ['none', /nessun|senza|niente|nulla|ferm|subito/]];
+  for (const [k, re] of L) if (re.test(a) && map[k]) return k;
+  return null;
+}
+// Dopo un comando di animazione fa vedere subito il risultato nell'anteprima grande
+function vaPlayRange(r) { if (!r || !cur) return; pause(); tpos = r[0]; play(); playUntil = r[1]; }
+const VA_CMDS = [
+  { ex: 'aiuto', re: /^(aiuto|cosa posso dire|che comandi|elenco comandi|comandi|guida)\b/, run: () => { $('#vaList').open = true; return 'Ecco cosa puoi dire.'; } },
+  { ex: 'nuovo progetto Saldi estate', re: /^(crea |fai |apri )?(un )?nuovo (progetto|video)\b(?: (?:chiamato|di nome|dal nome|con nome|intitolato))?\s*(.*)$/, run: (m, raw) => { const nm = raw.replace(/^.*?nuovo\s+(?:progetto|video)\s*(?:chiamato|di nome|dal nome|con nome|intitolato)?\s*/i, ''); createProject(nm); return 'Creo il progetto' + (nm ? ` «${nm}»` : '') + '.'; } },
+  { ex: 'apri progetto Saldi', re: /^(apri|carica|riprendi) (il )?progetto (.+)$/, run: m => {
+    if (cur) return 'Torna prima alla home.';
+    const a = vaNorm(m[3]), cards = [...$$('.pcard')]; const c = cards.find(x => vaNorm(x.querySelector('.meta b, b').textContent).includes(a));
+    if (!c) return 'Non trovo un progetto con quel nome.'; c.querySelector('[data-a=open]').click(); return 'Apro il progetto.'; } },
+  { ex: 'torna alla home', re: /^(torna|vai|ritorna) (alla |a )?(home|pagina iniziale|elenco|progetti)|^chiudi (il )?progetto|^esci dal progetto/, run: () => { if (!cur) return 'Sei già nella pagina iniziale.'; $('#btnBack').click(); return 'Torno ai progetti.'; } },
+  { ex: 'rinomina progetto Estate 2026', re: /^(chiama|rinomina|cambia nome al|cambia il nome del) (il )?progetto (.+)$/, run: (m, raw) => { const e = vaNeedEditor(); if (e) return e; vaSet($('#pname'), raw.replace(/^.*?progetto\s+(?:in\s+|con\s+)?/i, '').slice(0, 60)); return 'Progetto rinominato.'; } },
+  { ex: 'vai alla scheda audio', re: /^(vai|apri|mostra|passa)( a| alla| alle)?( scheda| sezione)? (foto|stile|audio|esporta|esportazione)$/, run: m => { const e = vaNeedEditor(); if (e) return e; showTab(m[4].startsWith('esport') ? 'esporta' : m[4]); return 'Scheda ' + m[4] + '.'; } },
+  { ex: 'riproduci', re: /^(riproduci|play|avvia|parti|fai partire|guarda|vedi) ?(il )?(video|anteprima)?$/, run: () => { const e = vaNeedEditor(); if (e) return e; if (!playing) play(); return 'Riproduco l\'anteprima.'; } },
+  { ex: 'pausa', re: /^(pausa|metti in pausa|ferma|stop|fermati)( l anteprima| il video)?$/, run: () => { const e = vaNeedEditor(); if (e) return e; pause(); return 'In pausa.'; } },
+  { ex: 'ricomincia dall\'inizio', re: /(dall inizio|torna all inizio|ricomincia|riavvolgi)/, run: () => { const e = vaNeedEditor(); if (e) return e; pause(); tpos = 0; refresh(); return 'Tornato all\'inizio.'; } },
+  { ex: 'annulla esportazione', re: /^annulla (l )?(esportazione|creazione)/, run: () => { if (!exporting) return 'Nessuna esportazione in corso.'; cancelFlag = true; return 'Annullo l\'esportazione.'; } },
+  { ex: 'annulla', re: /^(annulla|annulla l ultima modifica|torna indietro di un passo)$/, run: () => { const e = vaNeedEditor(); if (e) return e; if (!(Hs.idx > 0)) return 'Non c\'è nulla da annullare.'; undo(); return 'Annullato.'; } },
+  { ex: 'ripristina', re: /^(ripeti|ripristina|rifai)$/, run: () => { const e = vaNeedEditor(); if (e) return e; if (!(Hs.idx < Hs.stack.length - 1)) return 'Non c\'è nulla da ripristinare.'; redo(); return 'Ripristinato.'; } },
+  { ex: 'formato verticale', re: /^(imposta |metti |usa )?(il )?formato (verticale|storia|9 16|orizzontale|16 9)/, run: m => { const e = vaNeedEditor(); if (e) return e; const v = /vert|stor|^9/.test(m[3]) ? '9:16' : '16:9'; $(`#segFormat [data-v="${v}"]`).click(); return 'Formato ' + v + '.'; } },
+  { ex: 'filtro bianco e nero', re: /^(imposta |metti |usa |applica )?(il )?(filtro|effetto(?! ritratto)) (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const a = vaNorm(m[4]); let k = /^(nessuno|nessun filtro|senza|niente|nullo)/.test(a) ? 'none' : vaPick(a.replace(/^(di |del )/, ''), FILTERS); if (!k) return 'Filtri: ' + Object.values(FILTERS).map(f => f.label).join(', ') + '.'; vaSet($('#sFilter'), k, 'change'); return 'Filtro ' + FILTERS[k].label + '.'; } },
+  { ex: 'senza filtro', re: /^(togli|rimuovi|senza) (il )?filtro$/, run: () => { const e = vaNeedEditor(); if (e) return e; vaSet($('#sFilter'), 'none', 'change'); return 'Filtro tolto.'; } },
+  { ex: 'carattere Playfair', re: /^(imposta |metti |usa |cambia )?(il )?(carattere|font) (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const k = vaPick(m[4].replace(/^(in |a )/, ''), FONTS); if (!k) return 'Caratteri: ' + Object.values(FONTS).map(f => f.label.split(' ')[0]).join(', ') + '.'; vaSet($('#sFont'), k, 'change'); return 'Carattere ' + FONTS[k].label + '.'; } },
+  { ex: 'transizione dissolvenza', re: /^(imposta |metti |usa )?(la )?transizione (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const a = vaNorm(m[3]); const k = /dissolv/.test(a) ? 'fade' : /scorr/.test(a) ? 'slide' : /zoom/.test(a) ? 'zoom' : /nessun|senza|niente/.test(a) ? 'none' : null; if (!k) return 'Transizioni: dissolvenza, scorrimento, zoom, nessuna.'; vaSet($('#sTrans'), k, 'change'); return 'Transizione impostata.'; } },
+  { ex: 'movimento zoom avanti', re: /^(imposta |metti |usa )?(il )?movimento (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const a = vaNorm(m[3]); const k = vaPick(a, MOTIONS) || (/ferm|nessun|senza/.test(a) ? 'none' : null); if (!k) return 'Movimenti: ' + Object.values(MOTIONS).join(', ') + '.'; vaSet($('#sMotion'), k, 'change'); return 'Movimento: ' + MOTIONS[k] + '.'; } },
+  { ex: 'durata 3 secondi', re: /^(imposta |metti )?(la )?durata (di ogni foto |delle foto |per foto )?(a |di |da )?(.+?) second/, run: m => { const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[5]); if (n == null) return 'Non ho capito la durata.'; const v = clamp(Math.round(n * 2) / 2, 1, 10); vaSet($('#rDur'), v); return 'Ogni foto dura ' + v + ' secondi.'; } },
+  { ex: 'applica modello Lusso', re: /^(applica|usa|carica) (il )?modello (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const a = vaNorm(m[3]); const o = [...$$('#sTpl option')].find(x => vaNorm(x.textContent).includes(a)); if (!o) return 'Non trovo quel modello.'; $('#sTpl').value = o.value; $('#btnTplApply').click(); return 'Applico il modello «' + o.textContent + '» (conferma sullo schermo).'; } },
+  { ex: 'testi in alto', re: /^(metti |imposta |porta )?(i )?testi (in alto|al centro|in basso)$/, run: m => { const e = vaNeedEditor(); if (e) return e; vaSet($('#sTextPos'), /alto/.test(m[3]) ? 'top' : /centro/.test(m[3]) ? 'center' : 'bottom', 'change'); return 'Testi ' + m[3] + '.'; } },
+  { ex: 'anima il titolo con macchina da scrivere', re: /^anima(?:re)? (?:il |i |la |le |gli )?(titolo|titoli|testo|testi|scritta|scritte|sottotitoli|sottotitolo)(?: (?:della|alla|sulla|nella|per la) (?:foto|scheda|slide) (\w+))?\s*(?:con |in |a |come |usando )?(?:la |il |l |un |una |l')?(?:effetto |animazione |stile )?(.*)$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e;
+    const k = animPick(m[3]); if (!k) return 'Animazioni: ' + Object.values(ANIM_IN).slice(0, 13).map(x => x.replace(/ \(.*\)/, '')).join(', ') + '.';
+    let msg, r;
+    if (/^sottotitol/.test(m[1])) { cur.sub.anim = { ...(cur.sub.anim || ANIM_SUB_DEF), in: k }; showTab('audio'); msg = 'Sottotitoli: ' + ANIM_IN[k] + '.'; r = animRange('sub'); }
+    else if (m[2]) {
+      const n = vaNum(m[2]), s = cur.slides[n - 1]; if (!n || !s) return 'Non trovo la foto ' + (n || m[2]) + '.';
+      s.atitle = { ...(s.atitle || cur.tanim), in: k }; msg = `Titolo della foto ${n}: ${ANIM_IN[k]}.`; r = animRange('title:' + s.id);
+    } else {
+      cur.tanim = { ...cur.tanim, in: k }; r = animRange('proj');
+      msg = 'Testi animati con «' + ANIM_IN[k] + '».' + (cur.slides.some(s => s.atitle) ? ' Alcune foto hanno un\'animazione propria.' : '');
+    }
+    bindStyle(); renderSlides(); touch(); histCommit(); vaPlayRange(r); return msg; } },
+  { ex: 'uscita dei testi dissolvenza', re: /^(?:imposta |metti |cambia )?(?:l |la |l')?uscita (?:dei |del |delle |della )?(titoli|titolo|testi|testo|sottotitoli)?\s*(?:con |in |a |come )?(?:la |il |l |l')?(.+)$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const k = animPick(m[2], true);
+    if (!k) return 'Animazioni di uscita: ' + Object.values(ANIM_OUT).map(x => x.replace(/ \(.*\)/, '')).join(', ') + '.';
+    const sub = /^sottotitol/.test(m[1] || '');
+    if (sub) cur.sub.anim = { ...(cur.sub.anim || ANIM_SUB_DEF), out: k }; else cur.tanim = { ...cur.tanim, out: k };
+    bindStyle(); renderSlides(); touch(); histCommit(); vaPlayRange(animRange(sub ? 'sub' : 'proj')); return 'Uscita ' + (sub ? 'dei sottotitoli' : 'dei testi') + ': ' + ANIM_OUT[k] + '.'; } },
+  { ex: 'animazione lunga', re: /^(?:imposta |metti )?(?:la )?(?:durata (?:dell |della |delle )?)?(?:animazion[ei]|l'animazione)( dei sottotitoli| dei testi)? (?:a |in |piu )?(corta|corte|breve|brevi|veloce|veloci|rapida|media|medie|normale|lunga|lunghe|lenta|lente)$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const d = /cort|brev|veloc|rapid/.test(m[2]) ? 's' : /lung|lent/.test(m[2]) ? 'l' : 'm';
+    const sub = /sottotitol/.test(m[1] || '');
+    if (sub) cur.sub.anim = { ...(cur.sub.anim || ANIM_SUB_DEF), dur: d }; else cur.tanim = { ...cur.tanim, dur: d };
+    bindStyle(); touch(); histCommit(); vaPlayRange(animRange(sub ? 'sub' : 'proj')); return 'Durata dell\'animazione: ' + ADUR_L[d].toLowerCase() + '.'; } },
+  { ex: 'ritardo dei testi 1 secondo', re: /^(?:imposta |metti )?(?:il )?ritardo (?:dei testi |dei titoli |dell animazione |delle animazioni )?(?:a |di )?(.+?) second/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[1]); if (n == null) return 'Non ho capito il ritardo.';
+    cur.tanim = { ...cur.tanim, delay: clamp(Math.round(n * 10) / 10, 0, 5) }; bindStyle(); touch(); histCommit(); vaPlayRange(animRange('proj'));
+    return 'I testi partono ' + cur.tanim.delay + ' s dopo l\'inizio della foto.'; } },
+  { ex: 'togli le animazioni', re: /^(togli|rimuovi|disattiva|elimina|senza|niente) (le |tutte le )?animazion[ei]( dei testi)?$/, run: () => {
+    const e = vaNeedEditor(); if (e) return e;
+    cur.tanim = { ...cur.tanim, in: 'none', out: 'none' }; cur.slides.forEach(s => { delete s.atitle; (s.texts || []).forEach(x => delete x.anim); });
+    bindStyle(); renderSlides(); touch(); histCommit(); return 'Animazioni dei testi tolte (puoi annullare).'; } },
+  { ex: 'aggiungi intro con logo', re: /^(?:aggiungi|crea|metti|inserisci|fai) (?:un |una |l |l')?(intro|introduzione|apertura|sigla|chiusura|finale|scheda animata)(?: iniziale| finale| animata)*\s*(.*)$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e;
+    const all = m[1] + ' ' + m[2], at = /chiusura|finale|fine/.test(all) && !/inizio/.test(m[2]) ? 'end' : 'start';
+    const type = /offert|prezz|scont|promo/.test(m[2]) ? 'offer' : /contatt|telefon|indirizz|invito|chiama|prenot/.test(m[2]) ? 'contact' : /slogan|nome/.test(m[2]) ? 'slogan' : /logo/.test(m[2]) ? 'logo' : at === 'end' ? 'contact' : 'logo';
+    showTab('foto'); const c = addCard(type, at); if (!c) return 'Non riesco ad aggiungere la scheda (massimo 8).';
+    vaPlayRange(animRange('card:' + c.id));
+    return `Aggiunta ${at === 'end' ? 'una chiusura' : 'un\'intro'} «${CARD_T[type].label}». Cambia i testi nella scheda Foto.`; } },
+  { ex: 'scontorna la foto 2', re: /^(?:scontorna(?:re)?|stacca|ritaglia|(?:togli|rimuovi|elimina|cancella|leva) (?:lo |gli )?sfond[oi])\s*(?:a |alla |alle |della |delle |di |dalla |dalle |del |dei )?(?:la |le |il |i |tutte le |tutti i |tutte |tutti )?(foto|immagine|immagini|prodotto|prodotti)?\s*(\w+)?$/, run: (m, raw) => {
+    const e = vaNeedEditor(); if (e) return e;
+    const photos = cur.slides.filter(s => s.kind !== 'video'); if (!photos.length) return 'Aggiungi prima delle foto.';
+    const all = /tutt/.test(vaNorm(raw)) || (!m[2] && /^(immagini|prodotti)$/.test(m[1] || '')) || (!m[2] && photos.length === 1);
+    let list;
+    if (all) list = photos;
+    else { const n = vaNum(m[2] || ''); const s = n && cur.slides[n - 1]; if (!s) return m[2] ? 'Non trovo la foto ' + m[2] + '.' : 'Quale foto? Per esempio «scontorna la foto 2» o «scontorna tutte le foto».'; if (s.kind === 'video') return 'Le clip video non si scontornano.'; list = [s]; }
+    showTab('foto'); runCut(list, 'ai');
+    return list.length === 1 ? `Scontorno la foto ${cur.slides.indexOf(list[0]) + 1}.` : `Scontorno ${list.length} foto.`; } },
+  { ex: 'togli lo scontorno della foto 2', re: /^(?:togli|rimuovi|annulla|disattiva|leva) (?:lo |gli )?scontorn[oi](?: (?:della|alla|dalla|delle|dalle|di|a) (?:foto|immagine|immagini)(?: (\w+))?)?$/, run: (m, raw) => {
+    const e = vaNeedEditor(); if (e) return e;
+    const n = m[1] ? vaNum(m[1]) : null, list = n ? [cur.slides[n - 1]].filter(Boolean) : cur.slides.filter(s => s.cut);
+    if (!list.length) return n ? 'Non trovo la foto ' + m[1] + '.' : 'Nessuna foto è scontornata.';
+    list.forEach(s => { s.cutOn = false; dropPrev(s.id); }); renderSlides(); touch(); histCommit();
+    return n ? `Foto ${n}: torna l'originale (lo scontorno resta salvato).` : 'Tornano le foto originali (gli scontorni restano salvati).'; } },
+  { ex: 'sfondo del prodotto sfocato', re: /^(?:metti |usa |imposta |cambia )?(?:lo )?sfondo (?:dietro (?:al |il |ai |i )?prodott\w*|del prodotto|dei prodotti|delle foto scontornate|scontornat\w*)\s*(?:con |a |in |come )?(?:la |il |lo |l |un |una )?(.+)$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const a = vaNorm(m[1]);
+    const k = /sfoc|originale|foto/.test(a) ? 'blur' : /sfum|gradient|luce/.test(a) ? 'grad' : /bianc/.test(a) ? 'white' : /ner/.test(a) ? 'black' : /brand|colore|marchio/.test(a) ? 'brand' : null;
+    if (!k) return 'Sfondi: sfumatura, colore del brand, foto sfocata, bianco, nero.';
+    const list = cur.slides.filter(s => s.cut); if (!list.length) return 'Prima scontorna una foto (per esempio «scontorna la foto 1»).';
+    list.forEach(s => { s.cutBg = k; s.cutOn = true; dropPrev(s.id); }); renderSlides(); touch(); histCommit();
+    return 'Dietro i prodotti: ' + CUT_BG[k].toLowerCase() + '.'; } },
+  { ex: 'gomma magica sulla foto 2', re: /^(?:usa |apri |attiva )?(?:la )?gomma(?: magica)?(?: (?:sulla|per la|nella|alla) (?:foto|immagine) (\w+))?$|^(?:cancella|elimina|togli|rimuovi|leva) (?:un |l |gli |degli |un')?oggett[oi](?: (?:dalla|nella|sulla|della) (?:foto|immagine) (\w+))?$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e;
+    const arg = m[1] || m[2], n = arg ? vaNum(arg) : (cur.slides.filter(s => s.kind !== 'video').length === 1 ? cur.slides.findIndex(s => s.kind !== 'video') + 1 : null);
+    if (!n) return 'Su quale foto? Per esempio «cancella un oggetto dalla foto 2».';
+    const s = cur.slides[n - 1]; if (!s) return 'Non trovo la foto ' + n + '.'; if (s.kind === 'video') return 'La gomma magica funziona sulle foto, non sulle clip.';
+    $('#vaClose').click(); openEraser(s); return `Gomma magica sulla foto ${n}: passa il dito sull'oggetto e premi «Cancella l'oggetto segnato».`; } },
+  { ex: 'ripristina la foto originale 2', re: /^(?:ripristina|rimetti|torna al?la?) (?:la )?foto originale(?: (?:della |numero )?(?:foto )?(\w+))?$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const n = m[1] ? vaNum(m[1]) : null;
+    const list = n ? [cur.slides[n - 1]].filter(s => s && s.orig) : cur.slides.filter(s => s.orig);
+    if (!list.length) return 'Nessuna foto modificata con la gomma magica' + (n ? ' al numero ' + n : '') + '.';
+    list.forEach(s => { s.blob = s.orig; delete s.orig; dropPrev(s.id); }); renderSlides(); touch(); histCommit();
+    return list.length === 1 ? 'Foto originale ripristinata.' : list.length + ' foto originali ripristinate.'; } },
+  { ex: 'inquadra il prodotto della foto 2', re: /^(?:inquadra|centra|metti al centro)(?: automaticamente)? (?:il |i |l |la |le |tutti i |tutte le )?(prodott[oi]|foto|soggett[oi]|immagin[ei])(?: (?:della|nella|sulla|di) (?:foto|immagine) (\w+)| (\w+))?$/, run: (m, raw) => {
+    const e = vaNeedEditor(); if (e) return e; const arg = m[2] || m[3], n = arg ? vaNum(arg) : null;
+    const list = n ? [cur.slides[n - 1]].filter(Boolean) : cur.slides; if (!list.length) return n ? 'Non trovo la foto ' + arg + '.' : 'Aggiungi prima delle foto.';
+    showTab('foto'); runAuto(list, 'frame'); return n ? `Metto al centro il prodotto della foto ${n}.` : 'Metto al centro il prodotto in tutte le foto.'; } },
+  { ex: 'migliora le foto', re: /^(?:migliora|sistema|correggi|ravviva|schiarisci)(?: automaticamente)? (?:la luce (?:e i colori )?(?:di |delle |della )?|i colori (?:di |delle |della )?)?(?:la |le |tutte le )?(?:foto|immagin[ei])(?: (\w+))?$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const n = m[1] ? vaNum(m[1]) : null;
+    const list = n ? [cur.slides[n - 1]].filter(Boolean) : cur.slides; if (!list.length) return n ? 'Non trovo la foto ' + m[1] + '.' : 'Aggiungi prima delle foto.';
+    showTab('foto'); runAuto(list, 'enh'); return n ? `Miglioro luce e colori della foto ${n}.` : 'Miglioro luce e colori di tutte le foto.'; } },
+  { ex: 'effetto ritratto sulla foto 2', re: /^(?:metti |usa |attiva |applica )?(?:l |l')?(?:effetto ritratto|sfondo sfocato)(?: (leggero|medio|forte))?(?: (?:sulla|alla|nella|per la) (?:foto|immagine) (\w+)| su tutte le foto)?$/, run: (m, raw) => {
+    const e = vaNeedEditor(); if (e) return e; const n = m[2] ? vaNum(m[2]) : null, lv = m[1] === 'leggero' ? 1 : m[1] === 'forte' ? 3 : 2;
+    const list = (n ? [cur.slides[n - 1]] : cur.slides).filter(s => s && s.kind !== 'video'); if (!list.length) return 'Nessuna foto adatta.';
+    list.forEach(s => { s.bokeh = lv; }); showTab('foto'); renderSlides();
+    const need = list.filter(s => !s.smask); if (need.length) runAuto(need, 'mask'); else { list.forEach(s => dropPrev(s.id)); touch(); histCommit(); }
+    return `Effetto ritratto ${BOKEH[lv].toLowerCase()} ${n ? 'sulla foto ' + n : 'su tutte le foto'}.`; } },
+  { ex: 'togli l\'effetto ritratto', re: /^(?:togli|rimuovi|disattiva|leva) (?:l |l')?(?:effetto ritratto|sfondo sfocato)(?: (?:dalla|della) (?:foto|immagine) (\w+))?$/, run: m => {
+    const e = vaNeedEditor(); if (e) return e; const n = m[1] ? vaNum(m[1]) : null;
+    (n ? [cur.slides[n - 1]].filter(Boolean) : cur.slides).forEach(s => { delete s.bokeh; dropPrev(s.id); }); renderSlides(); touch(); histCommit(); return 'Effetto ritratto tolto.'; } },
+  { ex: 'titolo foto 2 Saldi d\'estate', re: /^(scrivi |imposta |metti )?(il )?(titolo|sottotitolo) (della |alla |sulla )?(foto|scheda|slide) (\w+)\b/, run: (m, raw) => {
+    const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[6]); const card = $$('#slides .card')[n - 1];
+    if (!n || !card) return 'Non trovo la foto ' + (n || m[6]) + '.';
+    const txt = raw.replace(/^.*?(?:foto|scheda|slide)\s+\S+\s*[:,.\-]?\s*/i, '').trim(); if (!txt) return 'Cosa devo scrivere?';
+    const inp = card.querySelector(m[3] === 'titolo' ? '[data-k=title]' : '[data-k=sub]'); if (!inp) return 'Non trovo il campo.'; showTab('foto'); vaSet(inp, txt.slice(0, 80)); return `${m[3] === 'titolo' ? 'Titolo' : 'Sottotitolo'} della foto ${n}: «${txt}».`; } },
+  { ex: 'elimina foto 3', re: /^(elimina|cancella|rimuovi|togli) (la )?(foto|scheda|slide) (\w+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[4]); const card = $$('#slides .card')[n - 1]; if (!n || !card) return 'Non trovo la foto ' + (n || m[4]) + '.'; showTab('foto'); card.querySelector('[data-a=del]').click(); return 'Conferma sullo schermo per eliminare la foto ' + n + '.'; } },
+  { ex: 'aggiungi foto', re: /^(aggiungi|carica|importa) (le |delle )?(foto|immagini|clip|video)$/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('foto'); return 'Il browser non permette di aprire la scelta dei file con la voce: premi «Aggiungi foto o clip video».'; } },
+  { ex: 'volume musica 60', re: /^(imposta |metti |porta )?(il )?volume (della |dell )?(musica|voce) (a |al |su )?(.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[6]); if (n == null) return 'Non ho capito il valore.'; vaSet($(m[4] === 'musica' ? '#rVol' : '#rVoiceVol'), clamp(Math.round(n), 0, 100)); showTab('audio'); return `Volume ${m[4]} al ${clamp(Math.round(n), 0, 100)}%.`; } },
+  { ex: 'rileva il ritmo', re: /^(rileva|analizza|trova) (il )?ritmo/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('audio'); if (!cur.music) return 'Carica prima la musica.'; $('#btnAnalyze').click(); return 'Analizzo il ritmo della musica.'; } },
+  { ex: 'sincronizza le durate al ritmo', re: /^(sincronizza|allinea|adatta) (le )?durate/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('audio'); $('#btnSync').click(); return 'Sincronizzo le durate al ritmo.'; } },
+  { ex: 'registra la voce', re: /^(registra|avvia la registrazione|inizia a registrare)( la)?( voce)?$/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('audio'); if (recState) return 'Sto già registrando.'; $('#btnRec').click(); return 'Registro la voce: premi di nuovo il pulsante per fermare.'; } },
+  { ex: 'crea i sottotitoli', re: /^(crea|genera|fai) (i )?sottotitoli/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('audio'); $('#btnSubGen').click(); return 'Creo i sottotitoli dal testo.'; } },
+  { ex: 'nascondi i sottotitoli', re: /^(mostra|attiva|accendi|nascondi|disattiva|togli|spegni) (i )?sottotitoli$/, run: m => { const e = vaNeedEditor(); if (e) return e; const on = /^(mostra|attiva|accendi)/.test(m[1]); $('#subOn').checked = on; $('#subOn').dispatchEvent(new Event('change', { bubbles: true })); return on ? 'Sottotitoli attivi.' : 'Sottotitoli nascosti.'; } },
+  { ex: 'risoluzione 1080', re: /^(imposta |metti |usa )?(la )?risoluzione (.+)$/, run: m => { const e = vaNeedEditor(); if (e) return e; const n = vaNum(m[3]); const v = /full|mille/.test(vaNorm(m[3])) || n === 1080 ? '1080' : n === 720 || /hd|settecento/.test(vaNorm(m[3])) ? '720' : null; if (!v) return 'Risoluzioni: 720 o 1080.'; vaSet($('#sRes'), v, 'change'); return 'Risoluzione ' + v + 'p.'; } },
+  { ex: 'esporta il video', re: /^((esporta|crea|genera|fai) (il )?video|esporta|avvia l esportazione)$/, run: () => { const e = vaNeedEditor(); if (e) return e; if (exporting) return 'Esportazione già in corso.'; showTab('esporta'); $('#btnExport').click(); return 'Avvio l\'esportazione.'; } },
+  { ex: 'salva il video', re: /^(salva|scarica) (il )?video$/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('esporta'); if ($('#result').hidden) return 'Prima crea il video con «esporta il video».'; $('#btnSave').click(); return 'Salvo il video.'; } },
+  { ex: 'condividi il video', re: /^condividi( il video)?$/, run: () => { const e = vaNeedEditor(); if (e) return e; showTab('esporta'); if ($('#result').hidden) return 'Prima crea il video con «esporta il video».'; $('#btnShare').click(); return 'Apro la condivisione.'; } },
+  { ex: 'salva il backup', re: /^(salva|crea|fai|scarica) (il |un )?backup( completo)?$/, run: () => { $('#btnBackupAll').click(); return 'Creo il backup completo.'; } },
+  { ex: 'sincronizza ora', re: /^sincronizza( ora| adesso| i dispositivi)?$/, run: () => { if (!sync.cfg) return 'La sincronizzazione non è collegata: si imposta dalla pagina iniziale.'; syncNow(true); return 'Sincronizzo.'; } }
+];
+// --- Comprensione "intelligente" locale: sinonimi, errori di riconoscimento, frasi libere (funziona offline, nessun dato esce)
+const vaLev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = Array.from({ length: n + 1 }, (_, k) => k); for (let x = 1; x <= m; x++) { const c = [x]; for (let y = 1; y <= n; y++) c[y] = Math.min(p[y] + 1, c[y - 1] + 1, p[y - 1] + (a[x - 1] === b[y - 1] ? 0 : 1)); p = c; } return p[n]; };
+let _vaVoc = null;
+function vaVoc() {
+  if (_vaVoc) return _vaVoc; const w = new Set();
+  const add = t => vaNorm(t).split(' ').forEach(x => x.length >= 4 && w.add(x));
+  VA_CMDS.forEach(c => add(c.ex));
+  [FILTERS, FONTS].forEach(d => Object.values(d).forEach(o => add(o.label))); Object.values(MOTIONS).forEach(add);
+  add('filtro effetto carattere transizione movimento durata volume musica voce sottotitoli esporta video foto verticale orizzontale anteprima dissolvenza scorrimento zoom ritmo modello progetto risoluzione backup sincronizza annulla pausa riproduci aiuto scheda audio stile salva condividi vintage seppia caldo freddo vivido drammatico moderno elegante impatto leggero secondi inquadra migliora ritratto sfocato gomma magica oggetto originale ripristina scontorna scontorno sfondo prodotto sfocato sfumatura anima animazione animazioni macchina scrivere parola rimbalzo sottolineatura evidenziatore contatore intro introduzione chiusura uscita entrata offerta contatti slogan logo ritardo');
+  return (_vaVoc = [...w]);
+}
+function vaFix(t) {
+  const voc = vaVoc(), set = new Set(voc);
+  return t.split(' ').map(x => {
+    if (x.length < 5 || set.has(x) || /\d/.test(x)) return x;
+    const lim = x.length >= 8 ? 2 : 1; let best = null, bd = 9;
+    for (const v of voc) { const d = vaLev(x, v); if (d < bd) { bd = d; best = v; } }
+    return bd <= lim ? best : x;
+  }).join(' ');
+}
+function vaSmart(t, raw) {
+  const has = re => re.test(t), num = () => { const m = t.match(/(\S+)\s+second/); return m ? vaNum(m[1]) : null; };
+  const pc = () => { const m = t.match(/(\d+|\S+)\s*(per cento|%|percento)/); return m ? vaNum(m[1]) : (t.match(/\b(\d{1,3})\b/) ? parseFloat(t.match(/\b(\d{1,3})\b/)[1]) : null); };
+  if (has(/\b(nuovo|nuova|crea|inizia|comincia)\b.*\b(progetto|video)\b/) && has(/\bprogetto\b/)) { const m = raw.match(/(?:chiamat\w+|di nome|nome|intitolat\w+)\s+(.+)$/i); return 'nuovo progetto' + (m ? ' ' + m[1] : ''); }
+  if (has(/\b(ritratto|sfocat\w*)\b/) && !has(/\b(prodott\w*|scontorn\w*|dietro)\b/)) {
+    const nm = t.match(/\b(?:foto|immagine)\s+(\w+)/), n = nm ? vaNum(nm[1]) : null;
+    if (has(/\b(togli\w*|rimuov\w*|disattiv\w*|lev[ai]\w*|senza)\b/)) return 'togli l effetto ritratto' + (n ? ' dalla foto ' + n : '');
+    return 'effetto ritratto' + (has(/legger/) ? ' leggero' : has(/fort|molto/) ? ' forte' : '') + (n ? ' sulla foto ' + n : '');
+  }
+  if (has(/\b(inquadr\w*|centr\w*|al centro)\b/) && has(/\b(prodott\w*|soggett\w*|foto|oggett\w*)\b/)) {
+    const nm = t.match(/\b(?:foto|immagine)\s+(\w+)/), n = nm ? vaNum(nm[1]) : null; return 'inquadra il prodotto' + (n ? ' della foto ' + n : '') + (n ? '' : ' ');
+  }
+  if (has(/\b(miglior\w*|sistem\w*|corregg\w*|ravviv\w*|schiar\w*|piu luminos\w*|piu bell\w*|scur\w*|spent\w*)\b/) && has(/\b(foto|immagin\w*|luce|colori)\b/)) {
+    const nm = t.match(/\b(?:foto|immagine)\s+(\w+)/), n = nm ? vaNum(nm[1]) : null; return 'migliora ' + (n ? 'la foto ' + n : 'le foto');
+  }
+  if (has(/\bgomma\b/) || (has(/\b(cancell\w*|elimin\w*|togli\w*|rimuov\w*|lev[ai]\w*|far sparire|fai sparire)\b/) && has(/\b(oggett\w*|persona|persone|cosa|macchia|cavo|scritta)\b/))) {
+    const nm = t.match(/\b(?:foto|immagine)\s+(\w+)/), n = nm ? vaNum(nm[1]) : null;
+    return 'cancella un oggetto' + (n ? ' dalla foto ' + n : '');
+  }
+  if (has(/scontorn|sfond/) && has(/\b(prodott\w*|foto|immagin\w*|scontorn\w*)\b/) && !has(/\bfiltro\b/)) {
+    const nm = t.match(/\b(?:foto|immagine|prodotto)\s+(\w+)/), n = nm ? vaNum(nm[1]) : null, all = has(/\btutt/);
+    if (has(/\b(dietro|sfocat\w*|sfumat\w*|bianc\w*|ner[oa]|brand|colore)\b/) && !has(/\b(togli\w*|rimuov\w*|elimin\w*|cancell\w*|lev[ai]\w*|stacc\w*)\b/)) {
+      const k = has(/sfocat/) ? 'sfocato' : has(/sfumat/) ? 'sfumatura' : has(/bianc/) ? 'bianco' : has(/\bner[oa]\b/) ? 'nero' : 'colore del brand';
+      return 'sfondo del prodotto ' + k;
+    }
+    if (has(/\b(rimetti|originale|annulla|disattiv\w*)\b/) && has(/scontorn/)) return 'togli lo scontorno' + (n ? ' della foto ' + n : '');
+    if (has(/scontorn|\b(togli\w*|rimuov\w*|elimin\w*|cancell\w*|lev[ai]\w*|stacc\w*)\b.*sfond/)) return 'scontorna ' + (all ? 'tutte le foto' : n ? 'la foto ' + n : 'le foto');
+  }
+  if (has(/\b(intro|introduzione|apertura|sigla|chiusura)\b/) && !has(/\b(togli|rimuovi|elimina|cancella)\b/)) {
+    const ty = has(/offert|prezz|scont/) ? 'offerta' : has(/contatt|telefon|indirizz|prenot|invito/) ? 'contatti' : has(/slogan|nome/) ? 'slogan' : has(/logo/) ? 'logo' : '';
+    return 'aggiungi ' + (has(/chiusura|fine\b|finale/) ? 'chiusura' : 'intro') + (ty ? ' con ' + ty : '');
+  }
+  if (has(/\b(anim\w*|lettera per lettera|macchina da scrivere|parola per parola|rimbalz\w*|evidenziator\w*|sottolinea\w*|contator\w*|fai (comparire|apparire|entrare|scrivere))\b/) && !has(/\b(avanti|indietro|ken burns)\b/)) {
+    if (has(/\b(togli|rimuovi|senza|disattiv\w*|niente|elimina)\b/)) return 'togli le animazioni';
+    const k = animPick(t), tgt = has(/sottotitol|didascal/) ? 'i sottotitoli' : 'il titolo';
+    if (k && has(/\b(uscit\w*|esc\w*|sparisc\w*|scompa\w*)\b/)) return 'uscita ' + (tgt === 'i sottotitoli' ? 'dei sottotitoli ' : 'dei testi ') + ANIM_OUT[animPick(t, true) || 'fade'];
+    if (k) return 'anima ' + tgt + ' con ' + ANIM_IN[k];
+    if (has(/\b(cort\w*|brev\w*|veloc\w*|rapid\w*)\b/)) return 'animazione corta';
+    if (has(/\b(lung\w*|lent\w*)\b/)) return 'animazione lunga';
+  }
+  if (has(/\b(senza|togli|via|rimuovi|elimina|nessun\w*)\b.*\b(filtro|effetto|colori)\b/)) return 'senza filtro';
+  const syn = { seppia: /\b(seppia|antico|antica)\b/, vintage: /\b(vintage|retro|d epoca|anni passati)\b/, bn: /\b(bianco e nero|bianconero|b n|bn|monocromatic\w*|grigi)\b/, caldo: /\b(caldo|caldi|calda|soleggiat\w*|dorat\w*)\b/, freddo: /\b(freddo|freddi|fredda|ghiacciat\w*|bluastr\w*)\b/, vivido: /\b(vivido|vivace|vivaci|brillant\w*|saturo|colorat\w*)\b/, drama: /\b(drammatic\w*|dramma\w*|cinematografic\w*|cupo|intenso)\b/ };
+  for (const [k, re] of Object.entries(syn)) if (has(re)) return 'filtro ' + FILTERS[k].label;
+  if (has(/\b(carattere|font|scritta|scritte|lettere|testo|testi)\b/)) { for (const [k, f] of Object.entries(FONTS)) { const w = vaNorm(f.label).split(' ')[0]; if (t.includes(w)) return 'carattere ' + w; } }
+  if (has(/\b(transizione|transizioni|passaggio|passaggi|cambio|stacco|stacchi)\b/)) { if (has(/dissolv|sfum/)) return 'transizione dissolvenza'; if (has(/scorr/)) return 'transizione scorrimento'; if (has(/zoom/)) return 'transizione zoom'; if (has(/nessun|senza|niente/)) return 'transizione nessuna'; }
+  if (has(/\b(movimento|animazione|animazioni|ken burns|effetto zoom)\b/)) { if (has(/indietro|allontan/)) return 'movimento zoom indietro'; if (has(/avanti|avvicin|zoom/)) return 'movimento zoom avanti'; if (has(/sinistra/)) return 'movimento scorri verso sinistra'; if (has(/destra/)) return 'movimento scorri verso destra'; if (has(/ferm|statico|nessun|senza|ferme/)) return 'movimento fermo'; }
+  if (has(/\b(verticale|storia|storie|stories|tiktok|reel|reels|telefono|smartphone|portrait)\b/) && has(/\b(formato|video|metti|fai|rendi|voglio|orientamento|schermo|per)\b/)) return 'formato verticale';
+  if (has(/\b(orizzontale|youtube|televisione|tv|panoramic\w*|schermo largo|computer|landscape)\b/) && has(/\b(formato|video|metti|fai|rendi|voglio|orientamento|schermo|per)\b/)) return 'formato orizzontale';
+  if (has(/second/) && has(/\b(dur\w*|restar\w*|rimaner\w*|stare|visibil\w*|mostra\w*|tempo|ogni)\b/)) { const n = num(); if (n != null) return 'durata ' + n + ' secondi'; }
+  if (has(/\b(musica|voce|audio)\b/) && has(/\b(volume|per cento|percento|alza|alzare|abbassa|abbassare|aumenta|diminuisci|forte|piano|bassa|alta)\b/)) {
+    const w = has(/\bvoce\b/) ? 'voce' : 'musica', el = $(w === 'voce' ? '#rVoiceVol' : '#rVol'), cur0 = el ? parseFloat(el.value) || 0 : 50, n = pc();
+    if (n != null && !has(/\b(alza|aumenta|abbassa|diminuisci)\b.*\b(di|un po|poco)\b/)) return `volume ${w} ${n}`;
+    if (has(/\b(alza|alzare|aumenta|piu forte|piu alta|piu alto|piu volume)\b/)) return `volume ${w} ${Math.min(100, cur0 + 15)}`;
+    if (has(/\b(abbassa|abbassare|diminuisci|meno forte|piu bassa|piu basso|piu piano|meno volume)\b/)) return `volume ${w} ${Math.max(0, cur0 - 15)}`;
+  }
+  if (has(/\b(nascond\w*|togli|spegn\w*|disattiv\w*|via)\b/) && has(/\b(sottotitol\w*|didascali\w*)\b/)) return 'nascondi i sottotitoli';
+  if (has(/\b(mostr\w*|attiv\w*|accend\w*|metti|fai vedere)\b/) && has(/\b(sottotitol\w*|didascali\w*)\b/)) return 'mostra i sottotitoli';
+  if (has(/\b(crea|genera|fai|prepara)\b/) && has(/\b(sottotitol\w*|didascali\w*)\b/)) return 'crea i sottotitoli';
+  if (has(/\b(esport\w*|renderizz\w*|finalizz\w*|produci|genera|crea|fai|monta)\b.*\b(video|filmato|clip)\b/) || has(/\b(esporta|esportare|renderizza|finalizza)\b/)) return 'esporta il video';
+  if (has(/\bbackup\b/)) return 'salva il backup';
+  if (has(/\bsincroniz\w*\b.*\b(ritmo|durat\w*)\b/)) return 'sincronizza le durate al ritmo';
+  if (has(/\bsincroniz\w*/)) return 'sincronizza ora';
+  if (has(/\b(rifai|ripristina|ripeti)\b|rimetti come prima/)) return 'ripristina';
+  if (has(/\b(ho sbagliato|annulla|torna indietro|indietro|disfa|errore|annullare)\b/)) return 'annulla';
+  if (has(/\b(dall inizio|da capo|ricominci\w*|riavvolg\w*|dal principio)\b/)) return 'ricomincia dall inizio';
+  if (has(/\b(ferma\w*|pausa|basta|stop|aspetta|fermare)\b/)) return 'pausa';
+  if (has(/\b(fammi (vedere|guardare)|mostrami|anteprima|riproduc\w*|guardiamo|far partire|fai partire|avvia|play|vediamo)\b/)) return 'riproduci';
+  const tab = t.match(/\b(foto|stile|audio|musica|esportazione|esporta)\b/);
+  if (tab && has(/\b(vai|apri|mostra\w*|passa|portami|fammi|scheda|sezione)\b/)) return 'vai alla scheda ' + (tab[1] === 'musica' ? 'audio' : tab[1]);
+  if (has(/\b(torna|esci|chiudi|andiamo)\b.*\b(home|inizio|progetti|elenco|indietro)\b/)) return 'torna alla home';
+  if (has(/\b(cosa sai fare|che cosa posso|come funzion\w*|come si usa|aiutami|help)\b/)) return 'aiuto';
+  return null;
+}
+function vaTry(t, raw) {
+  for (const c of VA_CMDS) { const m = t.match(c.re); if (m) { try { const msg = c.run(m, raw.replace(/^(per favore|ok|ehi|ciao|assistente)[,\s]+/i, '')); return { ok: true, msg }; } catch (e) { console.error(e); return { ok: false, msg: 'Non riesco a eseguire il comando.' }; } } }
+  return null;
+}
+const vaClean = s => vaNorm(s).replace(/^(per favore|ok|ehi|ciao|assistente|video creator|vorrei|voglio|puoi|potresti|mi puoi|mi piacerebbe|fammi|fai|dai)\s+(?=\S)/, '').replace(/\s+(per favore|grazie)$/, '');
+function vaRun(text, noSmart) {
+  const raw = String(text || '').trim(); const t0 = vaNorm(raw).replace(/^(per favore|ok|ehi|ciao|assistente|video creator|vorrei|voglio|puoi|potresti|mi puoi)\s+/, '').replace(/\s+(per favore|grazie)$/, '');
+  if (!t0) return { ok: false, msg: 'Non ho sentito nessun comando.' };
+  const weak = x => /^(Filtri|Caratteri|Movimenti|Transizioni|Risoluzioni|Animazioni|Animazioni di uscita|Sfondi): |^Non ho capito (la durata|il valore|il ritardo)/.test(x.msg);   // comando riconosciuto ma opzione non capita
+  let r = vaTry(t0, raw); if (r && !weak(r)) return r; const first = r;
+  if (!noSmart) {
+    const f = vaFix(vaNorm(raw));
+    if (f !== vaNorm(raw)) { r = vaTry(vaClean(f), raw); if (r && !weak(r)) return r; }
+    const cmd = vaSmart(f, raw);
+    if (cmd) { r = vaTry(vaNorm(cmd), cmd); if (r && !weak(r)) { r.msg = 'Ho capito «' + cmd + '». ' + r.msg; return r; } }
+  }
+  if (first) return first;
+  return { ok: false, unknown: true, msg: 'Non ho capito «' + raw + '». Di\' «aiuto» per l\'elenco dei comandi.' };
+}
+// --- IA online facoltativa (Gemini, chiave personale gratuita). Riceve solo il testo del comando; l'esito passa comunque dai comandi dell'app.
+const AI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const AI_MODEL = 'gemini-2.5-flash-lite';
+const aiCfg = () => { try { return Object.assign({ on: false, key: '', model: AI_MODEL }, JSON.parse(localStorage.getItem('vc_ai') || '{}')); } catch (e) { return { on: false, key: '', model: AI_MODEL }; } };
+const aiSaveCfg = c => { try { localStorage.setItem('vc_ai', JSON.stringify(c)); } catch (e) { } };
+function aiPrompt() {
+  return 'Sei l\'assistente vocale di Video Creator, un\'app per fare video promozionali da foto. Trasforma la richiesta dell\'utente in UN comando dell\'app. ' +
+    'Rispondi SOLO con JSON: {"cmd":"...","say":"..."}. "cmd" deve avere la forma di uno di questi esempi (cambia solo gli argomenti): ' + VA_CMDS.map(c => '«' + c.ex + '»').join(', ') + '. ' +
+    'Filtri: ' + Object.values(FILTERS).map(f => f.label).join(', ') + '. Caratteri: ' + Object.values(FONTS).map(f => f.label.split(' ')[0]).join(', ') + '. Movimenti: ' + Object.values(MOTIONS).join(', ') + '. Transizioni: dissolvenza, scorrimento, zoom, nessuna. Animazioni dei testi: ' + Object.values(ANIM_IN).map(x => x.replace(/ \(.*\)/, '')).join(', ') + '. Schede animate: intro o chiusura con logo, slogan, offerta, contatti. Ritocchi automatici: inquadra il prodotto (della foto N), migliora le foto (o la foto N), effetto ritratto (leggero/medio/forte) sulla foto N, togli l effetto ritratto. Gomma magica: cancella un oggetto dalla foto N; ripristina la foto originale N. Scontorno: scontorna la foto N o tutte le foto; sfondo dietro il prodotto: sfumatura, colore del brand, sfocato, bianco, nero. ' +
+    'Se la richiesta non corrisponde a nessun comando, lascia "cmd" vuoto e scrivi in "say" una risposta brevissima (massimo 20 parole) in italiano su come usare l\'app. Non inventare comandi.';
+}
+async function aiAsk(text, cfg) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(AI_URL + encodeURIComponent(cfg.model || AI_MODEL) + ':generateContent', {
+      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: aiPrompt() }] }, contents: [{ role: 'user', parts: [{ text: String(text).slice(0, 300) }] }], generationConfig: { temperature: 0, maxOutputTokens: 200, responseMimeType: 'application/json' } })
+    });
+    if (!r.ok) {
+      const code = r.status; throw new Error(code === 400 || code === 401 ? 'La chiave non è valida o il modello non esiste più (controlla in «Avanzate»).' : code === 403 ? 'Accesso negato: la chiave non ha il permesso o il servizio gratuito non è disponibile per il tuo account.' : code === 429 ? 'Hai raggiunto il limite gratuito: riprova tra un minuto.' : 'Errore del servizio IA (' + code + ').');
+    }
+    const j = await r.json(); const tx = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(x => x.text || '').join('');
+    let o = {}; try { o = JSON.parse(tx); } catch (e) { const m = String(tx || '').match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]); } catch (e2) { } }
+    return { cmd: String(o.cmd || '').slice(0, 200), say: String(o.say || '').slice(0, 200) };
+  } catch (e) { if (e.name === 'AbortError') throw new Error('L\'IA non ha risposto in tempo.'); if (e instanceof TypeError) throw new Error('IA non raggiungibile (serve internet).'); throw e; }
+  finally { clearTimeout(to); }
+}
+async function vaAi(text, cfg) {
+  try {
+    const o = await aiAsk(text, cfg);
+    if (o.cmd) { const r = vaRun(o.cmd, true); if (!r.unknown) { r.msg = 'IA: «' + o.cmd + '». ' + r.msg; return r; } return { ok: false, msg: 'L\'IA ha suggerito «' + o.cmd + '» ma non so eseguirlo.' }; }
+    return { ok: !!o.say, msg: o.say ? 'IA: ' + o.say : 'Non ho capito la richiesta.' };
+  } catch (e) { return { ok: false, msg: e.message || 'Errore IA.' }; }
+}
+// Pannello
+let vaRec = null, vaBusy = false, vaTried = false;
+const vaMode = () => { try { return localStorage.getItem('vc_voice') || ''; } catch (e) { return ''; } };
+const vaModeSet = v => { try { v ? localStorage.setItem('vc_voice', v) : localStorage.removeItem('vc_voice'); } catch (e) { } vaModeUI(); };
+function vaModeUI() {
+  const m = vaMode(); $('#vaMode').textContent = !SpeechRec ? 'Questo browser non ha il riconoscimento vocale: scrivi i comandi qui sotto.' : m === 'online' ? 'Riconoscimento: online (l\'audio va al servizio vocale del browser).' : m === 'local' ? 'Riconoscimento: sul dispositivo.' : 'Riconoscimento: non ancora scelto.';
+}
+function vaShow(heard, result, bad) { if (heard != null) $('#vaHeard').textContent = heard; if (result != null) { $('#vaResult').textContent = result; $('#vaResult').style.color = bad ? '#ff8a80' : ''; } }
+async function vaExec(text) {
+  let r = vaRun(text); const c = aiCfg();
+  if (r.unknown && c.on && c.key) { vaShow(text, 'Ci penso…', false); r = await vaAi(text, c); }
+  vaShow(text, r.msg, !r.ok);
+}
+async function vaListen() {
+  if (!SpeechRec) { vaShow('', 'Questo browser non supporta il riconoscimento vocale. Usa la casella di testo.', true); return; }
+  if (vaRec) { try { vaRec.stop(); } catch (e) { } return; }
+  if (vaBusy) return;
+  if (recState) { vaShow('', 'Sto registrando la voce: fermala prima.', true); return; }
+  if (playing) pause();
+  let mode = vaMode();
+  if (!mode) {
+    const local = 'processLocally' in SpeechRec.prototype;
+    if (local) mode = 'local';
+    else if (await askConfirm('Questo dispositivo non può riconoscere la voce da solo. Posso usare il riconoscimento online del browser: l\'audio dei comandi viene inviato al suo servizio vocale (di solito Google). Foto e progetti non vengono inviati. Vuoi usarlo?')) { mode = 'online'; vaModeSet('online'); }
+    else { vaShow('', 'Va bene: puoi scrivere i comandi nella casella.', false); return; }
+  }
+  const start = (m) => {
+    const r = new SpeechRec(); r.lang = 'it-IT'; r.interimResults = true; r.maxAlternatives = 3; r.continuous = false;
+    if ('processLocally' in r) { try { r.processLocally = m === 'local'; } catch (e) { } }
+    let got = false;
+    r.onstart = () => { vaRec = r; $('#vaMic').textContent = '■ Ferma'; $('#vaMic').classList.add('on'); vaShow('Ascolto…', ''); };
+    r.onresult = ev => {
+      let txt = '', fin = false; for (const res of ev.results) { txt += res[0].transcript; if (res.isFinal) fin = true; }
+      vaShow(txt, null);
+      if (fin && !got) { got = true; vaExec(txt.trim()); }
+    };
+    r.onerror = async ev => {
+      got = true; const er = ev.error;
+      if (m === 'local' && (er === 'language-not-supported' || er === 'service-not-allowed')) {
+        if (SpeechRec.install && !vaTried) {   // prima si prova a scaricare il pacchetto vocale italiano sul dispositivo
+          vaTried = true; vaShow('', 'Scarico il riconoscimento vocale italiano sul dispositivo…');
+          try { if (await SpeechRec.install({ langs: ['it-IT'], processLocally: true })) { setTimeout(vaListen, 300); return; } } catch (e2) { }
+        }
+        vaShow('', 'Il riconoscimento sul dispositivo non è disponibile per l\'italiano.', true);
+        if (await askConfirm('Posso usare il riconoscimento online del browser? L\'audio dei comandi verrebbe inviato al suo servizio vocale. Foto e progetti no.')) { vaModeSet('online'); setTimeout(vaListen, 300); }
+        return;
+      }
+      vaShow('', er === 'not-allowed' ? 'Permesso al microfono negato: consentilo nelle impostazioni del sito.' : er === 'no-speech' ? 'Non ho sentito nulla. Riprova.' : er === 'network' ? 'Il servizio vocale non è raggiungibile (serve internet). Scrivi il comando nella casella.' : 'Errore del riconoscimento vocale: ' + er, true);
+    };
+    r.onend = () => { vaRec = null; $('#vaMic').textContent = '🎤 Parla'; $('#vaMic').classList.remove('on'); if (!got) vaShow(null, 'Non ho sentito nulla. Riprova.', true); };
+    try { r.start(); } catch (e) { vaShow('', 'Non riesco ad avviare il microfono.', true); }
+  };
+  if (mode === 'local') vaModeSet('local');
+  start(mode);
+}
+$('#vaFab').onclick = () => { $('#vaPanel').hidden = false; $('#vaFab').hidden = true; vaModeUI(); const l = $('#vaList'); if (!l.dataset.f) { l.dataset.f = 1; $('#vaEx').innerHTML = VA_CMDS.map(c => `<li>«${esc(c.ex)}»</li>`).join(''); } };
+$('#vaClose').onclick = () => { if (vaRec) try { vaRec.abort(); } catch (e) { } $('#vaPanel').hidden = true; $('#vaFab').hidden = false; };
+$('#vaMic').onclick = vaListen;
+$('#vaForm').onsubmit = e => { e.preventDefault(); const v = $('#vaText').value; if (!v.trim()) return; vaExec(v); $('#vaText').value = ''; };
+function aiUI() { const c = aiCfg(); $('#aiOn').checked = !!(c.on && c.key); $('#aiModel').value = c.model || AI_MODEL; $('#aiKey').value = c.key ? '••••••••••••' : ''; $('#aiStatus').textContent = c.on && c.key ? 'IA online attiva.' : c.key ? 'Chiave salvata, IA spenta.' : 'IA online spenta: tutto resta sul dispositivo.'; }
+function aiKeyVal() { const v = $('#aiKey').value.trim(); return /^•+$/.test(v) ? aiCfg().key : v; }
+$('#aiSave').onclick = async () => {
+  const c = aiCfg(); c.key = aiKeyVal(); c.model = $('#aiModel').value.trim() || AI_MODEL; const want = $('#aiOn').checked && !!c.key;
+  if (want && !c.on) { if (!await askConfirm('Attivo l\'IA online? Il testo dei comandi che non capisco da solo verrà inviato a Google (Gemini) con la tua chiave. Foto, video e progetti non vengono mai inviati.')) { $('#aiOn').checked = false; return; } }
+  c.on = want; aiSaveCfg(c); aiUI(); if (!c.key) $('#aiStatus').textContent = 'Incolla prima la chiave.';
+};
+$('#aiTest').onclick = async () => {
+  const c = aiCfg(); c.key = aiKeyVal() || c.key; c.model = $('#aiModel').value.trim() || AI_MODEL; if (!c.key) { $('#aiStatus').textContent = 'Incolla prima la chiave.'; return; }
+  $('#aiStatus').textContent = 'Provo…';
+  try { const o = await aiAsk('metti il video in verticale', c); $('#aiStatus').textContent = o.cmd ? 'Funziona! L\'IA ha risposto: «' + o.cmd + '». Ora premi Salva.' : 'Il servizio risponde. Ora premi Salva.'; } catch (e) { $('#aiStatus').textContent = e.message; }
+};
+$('#aiDel').onclick = () => { aiSaveCfg({ on: false, key: '', model: AI_MODEL }); aiUI(); };
+$('#vaFab').addEventListener('click', aiUI);
+$('#vaReset').onclick = () => { vaModeSet(''); vaShow('', 'Scelta azzerata: la prossima volta ti chiedo di nuovo.', false); };
+
 /* ---------- Sincronizzazione tra dispositivi (repository GitHub privato, dati cifrati) ---------- */
 // I progetti vengono cifrati sul dispositivo (AES-256-GCM, chiave dalla frase segreta) prima di partire:
 // su GitHub restano solo file illeggibili. La frase segreta e il token non lasciano mai il dispositivo.
@@ -2100,10 +3574,11 @@ async function syncKey() {
   }
   sync.key = key; sync.keyFor = id; return key;
 }
-const projSize = p => (p.slides || []).reduce((a, s) => a + ((s.blob && s.blob.size) || 0) + ((s.thumb && s.thumb.size) || 0), 0) + ((p.music && p.music.size) || 0) + ((p.voice && p.voice.size) || 0) + ((p.logo && p.logo.size) || 0);
+const projSize = p => (p.slides || []).reduce((a, s) => a + ((s.blob && s.blob.size) || 0) + ((s.thumb && s.thumb.size) || 0) + ((s.cut && s.cut.size) || 0) + ((s.orig && s.orig.size) || 0) + ((s.smask && s.smask.size) || 0), 0) + ((p.music && p.music.size) || 0) + ((p.voice && p.voice.size) || 0) + ((p.logo && p.logo.size) || 0);
 async function syncUpload(key, name, pack, old) {
   const n = Math.max(1, Math.ceil(pack.size / SYNC_CHUNK)), sh = [];
   for (let i = 0; i < n; i++) {
+    syncProg(i, n, 'Invio', pack.size);
     const raw = await pack.slice(i * SYNC_CHUNK, (i + 1) * SYNC_CHUNK).arrayBuffer();
     const enc = await encBytes(key, raw);
     sh.push(await ghPut(`d/${name}.${i}.bin`, enc, old && old.sh && old.sh[i]));
@@ -2118,8 +3593,14 @@ async function syncPush(key, man, p) {
 }
 async function syncPullFile(key, id, R) {   // id = nome del file (progetto o t_modello)
   const parts = [];
-  for (let i = 0; i < R.n; i++) parts.push(await decBytes(key, await ghGetRaw(`d/${id}.${i}.bin`)));
+  for (let i = 0; i < R.n; i++) { syncProg(i, R.n, 'Ricezione'); parts.push(await decBytes(key, await ghGetRaw(`d/${id}.${i}.bin`))); }
   return new Blob(parts);
+}
+// Avanzamento: l'elemento in corso (progetto o modello) e la parte del file che sta passando
+function syncProg(i, n, verb, size) {
+  const c = sync.cur; if (!c) return;
+  sync.opShown = true;
+  opSet((c.idx + i / n) / Math.max(1, c.total), `${verb} «${c.name}»${n > 1 ? ` · parte ${i + 1} di ${n}` : ''}${size ? ` · ${fmtMB(size)}` : ''}`);
 }
 async function syncPass(report) {
   const c = sync.cfg, key = await syncKey();
@@ -2129,8 +3610,11 @@ async function syncPass(report) {
   c.base = c.base || {};
   const tomb = tombs(), lm = new Map((await DB.all()).map(p => [p.id, p]));
   let dirty = false;
-  for (const id of new Set([...lm.keys(), ...Object.keys(man.projects), ...Object.keys(tomb).filter(k => !k.startsWith('t_'))])) {
+  const pids = new Set([...lm.keys(), ...Object.keys(man.projects), ...Object.keys(tomb).filter(k => !k.startsWith('t_'))]);
+  sync.idx = 0; sync.total = pids.size + 1;
+  for (const id of pids) {
     const L = lm.get(id), R = man.projects[id], T = tomb[id], open = cur && cur.id === id;
+    sync.cur = { idx: sync.idx++, total: sync.total, name: (L && L.name) || id };
     const bb = c.base[id], b = (bb && typeof bb === 'object') ? bb : null;   // ultimo stato sincronizzato: { u: modifica locale, rev: revisione remota }
     const push = async () => { const rev = await syncPush(key, man, L); c.base[id] = { u: L.updated, rev }; report.up++; dirty = true; };
     const pull = async () => {
@@ -2176,6 +3660,7 @@ async function syncPass(report) {
   const tids = new Set([...lt.keys(), ...Object.keys(man.tpls), ...Object.keys(tomb).filter(k => k.startsWith('t_')).map(k => k.slice(2))]);
   for (const id of tids) {
     const L = lt.get(id), R = man.tpls[id], T = tomb['t_' + id], name = 't_' + id;
+    sync.cur = { idx: sync.total - 1, total: sync.total, name: 'modello ' + ((L && L.name) || id) };
     if (L) {
       delete tomb['t_' + id];
       if (!R) { const up = await syncUpload(key, name, await packBackup([], [L]), null); man.tpls[id] = { rev: 1, ...up }; dirty = true; report.tpl++; }
@@ -2201,11 +3686,18 @@ function setSyncUI(msg, bad) {
   const el = $('#syncStatus'); if (!el) return;
   el.textContent = msg; el.style.color = bad ? '#ff8a80' : '';
   const bd = $('#syncBadge'); if (bd) bd.textContent = sync.cfg ? (bad ? '· errore' : sync.busy ? '· in corso…' : '· attiva') : '';
+  const dot = $('#syncDot');
+  if (dot) {
+    dot.hidden = !sync.cfg; dot.classList.toggle('err', !!bad);
+    dot.textContent = bad ? '⚠ sync' : sync.busy ? '⟳ sync' : '✓ sync'; dot.title = msg;
+  }
 }
+$('#syncDot').onclick = () => { const p = $('#syncPanel'); p.open = true; p.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 async function syncNow(manual) {
   if (!sync.cfg || sync.busy || exporting) return;
   if (!navigator.onLine) { if (manual) setSyncUI('Nessuna connessione: riprovo appena torna internet.', true); return; }
-  sync.busy = true; setSyncUI('Sincronizzazione in corso…');
+  sync.busy = true; sync.opShown = false; sync.cur = null; setSyncUI('Sincronizzazione in corso…');
+  if (manual) { sync.opShown = true; opStart('Sincronizzazione', 'Mi collego al repository…'); }
   const report = { up: 0, down: 0, conflict: 0, removed: 0, tpl: 0, skipped: [] };
   try {
     if (cur) { clearTimeout(saveT); try { await DB.put(cur); } catch (e) { } }
@@ -2217,13 +3709,15 @@ async function syncNow(manual) {
     if (report.up) parts.push(`${report.up} inviati`); if (report.down) parts.push(`${report.down} ricevuti`);
     if (report.tpl) parts.push(`${report.tpl} modelli`); if (report.removed) parts.push(`${report.removed} eliminati`); if (report.conflict) parts.push(`${report.conflict} in conflitto (copia salvata)`);
     if (report.skipped.length) parts.push(`troppo grandi: ${report.skipped.join(', ')}`);
-    sync.busy = false;
+    sync.busy = false; sync.cur = null;
     setSyncUI('Sincronizzato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + (parts.length ? ' · ' + parts.join(', ') : ' · tutto aggiornato'));
     if (report.tpl) loadTemplates();
-    if (report.down || report.removed || report.conflict) { if (!$('#home').hidden) renderHome(); if (manual || report.down) toast('Sincronizzazione: progetti aggiornati', 3000); }
+    if (report.down || report.removed || report.conflict) { if (!$('#home').hidden) renderHome(); }
+    if (sync.opShown) { opSet(1, 'Fatto'); await tick(); opEnd((report.up || report.down || report.removed || report.tpl || report.conflict) ? 'Sincronizzazione completata: ' + (parts.join(', ') || 'aggiornato') : 'Sincronizzazione completata: tutto già aggiornato', 4500); }
   } catch (e) {
-    console.error('sync', e); sync.busy = false;
+    console.error('sync', e); sync.busy = false; sync.cur = null;
     setSyncUI('Sincronizzazione non riuscita: ' + (e && e.message || e), true);
+    if (sync.opShown) opEnd('Sincronizzazione non riuscita: ' + (e && e.message || e), 7000);
   } finally { sync.busy = false; }
 }
 function syncSoon(ms) { if (!sync.cfg) return; clearTimeout(sync.soonT); sync.soonT = setTimeout(() => syncNow(false), ms); }
@@ -2232,7 +3726,7 @@ function syncUIInit() {
   const on = !!sync.cfg;
   $('#syncSetup').hidden = on; $('#syncOn').hidden = !on;
   if (on) { $('#syncRepoShow').textContent = sync.cfg.repo; setSyncUI(sync.cfg.last ? 'Ultima sincronizzazione: ' + new Date(sync.cfg.last).toLocaleString('it-IT') : 'Non ancora sincronizzato'); }
-  else $('#syncBadge').textContent = '';
+  else { $('#syncBadge').textContent = ''; $('#syncDot').hidden = true; }
 }
 $('#btnSyncOn').onclick = async () => {
   const repo = $('#syncRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), token = $('#syncToken').value.trim(), pass = $('#syncPass').value;

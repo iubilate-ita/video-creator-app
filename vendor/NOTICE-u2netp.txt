@@ -1,0 +1,6 @@
+u2netp.onnx — modello U-2-Netp per lo scontorno (salient object detection)
+Progetto originale: https://github.com/xuebinqin/U-2-Net (Qin et al., 2020)
+Licenza: Apache License 2.0 (testo in LICENSE-u2net-Apache-2.0.txt)
+File ONNX distribuito da https://github.com/danielgatis/rembg (release v0.0.0), ottenuto tramite il pacchetto npm @planby-tech/rmbg-webgpu 0.2.1.
+SHA-256: 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
+Il file non è stato modificato.
